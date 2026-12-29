@@ -18,7 +18,7 @@
 <meta name="theme-color" content="#25313c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Winter river">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=Young+Serif&display=swap">
 <style>
 /* Every colour is sampled from the photograph */
 :root{color-scheme:dark}
@@ -263,7 +263,7 @@ return{trees,bed,fore,XL,XR};
 
 /* ---------- light: WebGL water ---------- */
 let VW=W,X0=0;                                     // what the screen shows: VW wide, starting at X0
-const cv=document.getElementById('c'),hint=document.getElementById('hint'),gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
+const cv=document.getElementById('c'),hint=document.getElementById('hint'),gl=cv.getContext('webgl2',{antialias:false});
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 if(!gl){ // plain still picture
   document.getElementById('low').remove();const{trees,bed,fore}=build(0,W,1);document.getElementById('frame').style.cssText='width:auto;aspect-ratio:1449/2576';cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#dfe9f3';g.fillRect(0,0,W,H);
@@ -424,7 +424,7 @@ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300
 const U=k=>gl.getUniformLocation(pr,k);
 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
 const tx=['trees','bed','fore'].map((k,i)=>{gl.activeTexture(gl.TEXTURE0+i);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.uniform1i(U(k),i);return k});
-let BX=0,BW=0,qual=1;
+let BX=0,BW=0,qual=1;cv.addEventListener('webglcontextlost',()=>{const r=()=>{if(!document.hidden)location.reload()};document.addEventListener('visibilitychange',r);if(T>10)r()});
 const paintScene=()=>{                             // draw the scenery wide enough for this screen
   const w=Math.ceil(VW),x=724.5-w/2,wide=w>W+60,max=Math.min(8192,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const ts=wide?Math.min(1,max/w,Math.max(.55,cv.clientHeight*Math.min(devicePixelRatio||1,2)*1.05/H)):1,L=build(x,x+w,ts);
@@ -457,7 +457,7 @@ const tick=now=>{pace(now-last);const dt=Math.min(.05,(now-last)/1000);T+=dt;las
   if(ice>.97&&!frozen){frozen=true;if(!play)say('The river is frozen. Only the middle is open.')}if(ice<.3)frozen=false;
   document.body.style.setProperty('--sun',sunV.toFixed(3));gust*=Math.exp(-dt*.8);
   if(T>next&&!calm.matches){drop(rr(X0+150,X0+VW-150),rr(1080,1700));next=T+rr(5,10)}
-  draw();life(dt);step(dt);paint(dt);if(calm.matches&&T>until){raf=0;return}raf=requestAnimationFrame(tick)};
+  if(now-(tick.p||0)>24){tick.p=now;draw()}life(dt);step(dt);paint(dt);if(calm.matches&&T>until){raf=0;return}raf=requestAnimationFrame(tick)};
 const go=()=>{cancelAnimationFrame(raf);raf=0;if(calm.matches&&T>=until)draw();else{last=performance.now();raf=requestAnimationFrame(tick)}};
 const wake=s=>{until=Math.max(until,T+s);if(!raf)go()};     // with reduced motion, things move only after a touch
 
