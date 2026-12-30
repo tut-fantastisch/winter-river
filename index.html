@@ -458,15 +458,17 @@ const size=()=>{const r={width:cv.clientWidth,height:cv.clientHeight};if(!fitVie
 let slow=0,frames=0;                               // if this device cannot keep up, draw a little softer instead of stuttering
 const pace=ms=>{if(ms>250)return;slow+=ms;if(++frames<50)return;if(slow/frames>27&&qual>.5){qual*=.8;size()}slow=frames=0};
 const ro=new ResizeObserver(size);ro.observe(cv);
+let held=0;const thaw=()=>sunT||wetT;              // sun or rain: the ice will melt
 let raf=0,breeze=1,gust=0,until=0;
 const tick=now=>{pace(now-last);const dt=Math.max(0,Math.min(.05,(now-last)/1000));T+=dt;last=now;wind+=(breeze*.045+gust)*dt;breeze+=(dir-breeze)*(1-Math.exp(-dt*1.2));
   sunV+=(sunT-sunV)*(1-Math.exp(-dt*.7));snowV+=(snowT-snowV)*(1-Math.exp(-dt*.8));cover=Math.max(0,Math.min(1,cover+dt*(snowV*.075-sunV*.14*(1-snowV))));
-  wetV+=(wetT-wetV)*(1-Math.exp(-dt*.8));cover=Math.max(0,cover-dt*wetV*.09);ice=Math.max(0,ice-dt*wetV*.05);rainSound();
+  const ice0=ice;wetV+=(wetT-wetV)*(1-Math.exp(-dt*.8));cover=Math.max(0,cover-dt*wetV*.09);ice=Math.max(0,ice-dt*wetV*.05);rainSound();
   nightV+=(nightT-nightV)*(1-Math.exp(-dt*.8));
   const lights=nightV>.8&&ice>.85&&snowV<.35&&wetV<.35;aurora+=((lights?1:0)-aurora)*(1-Math.exp(-dt*.45));if(aurora>.6)secret('lights');
   if(sunV>.45&&cover>.15&&snowV<.4&&!rainFor)rainFor=26;if(rainFor){rainFor=Math.max(0,rainFor-dt);if(!rainFor)rainFor=cover>.05?.01:0}
   rain+=(((rainFor>1||wetV>.4)&&sunV>.3?1:0)-rain)*(1-Math.exp(-dt*.6));if(rain>.5)secret('rainbow');
   ice=Math.max(0,Math.min(1,ice+dt*((cover>.2?snowV*(1-sunV)*.055:0)-sunV*(1-.6*snowV)*.1)));
+  if(!thaw())held=0;else if((guest||coons||deer||fox)&&held<11){held+=dt;ice=Math.max(ice,ice0)}
   if(ice>.97&&!frozen){frozen=true;if(!play)say('The river is frozen. Only the middle is open.')}if(ice<.3)frozen=false;
   document.body.style.setProperty('--sun',sunV.toFixed(3));gust*=Math.exp(-dt*.8);
   if(T>next&&!calm.matches){drop(rr(X0+150,X0+VW-150),rr(1080,1700));next=T+rr(5,10)}
@@ -645,7 +647,7 @@ function fly(dt){sky=[];
 /* ---------- weather ---------- */
 const weather=w=>{if(w=='snow'&&!snowT&&snowV<.05)flakes.forEach(f=>f.x=R()*VW);if(w=='sun'){sunT=1-sunT;if(sunT)nightT=0}else if(w=='night'){nightT=1-nightT;if(nightT)sunT=0}else if(w=='rain'){wetT=1-wetT;if(wetT)snowT=0}else{snowT=1-snowT;if(snowT)wetT=0}mark('rain',wetT);mark('night',nightT);document.body.classList.toggle('night',!!nightT);
   mark('sun',sunT);mark('snow',snowT);
-  say(w=='rain'?(wetT?(sunT?'Rain and sun together. Look at the sky.':cover>.15?'Rain is coming. The snow will melt.':'It is starting to rain.'):'The rain stops.'):w=='night'?(nightT?'The moon is rising. Touch the sky.':'The day comes back.'):w=='snow'&&nightT&&!snowT?'The snow stops. The sky gets clear.':sunT&&snowT?'Sun and snow together.':w=='sun'?(sunT?(cover>.2?(ice>.2?'The sun is coming. Snow and ice will melt.':'The sun is coming. The snow will melt.'):'The sun is coming out.'):'The sun goes behind the clouds.'):snowT?'It is starting to snow. Soon the river will freeze.':'The snow stops.');did(w);wake(24)};
+  say(w=='rain'?(wetT?(sunT?'Rain and sun together. Look at the sky.':cover>.15?'Rain is coming. The snow will melt.':'It is starting to rain.'):'The rain stops.'):w=='night'?(nightT?'The moon is rising. Touch the sky.':'The day comes back.'):w=='snow'&&nightT&&!snowT?'The snow stops. The sky gets clear.':sunT&&snowT?'Sun and snow together.':w=='sun'?(sunT?(cover>.2?(ice>.2?'The sun is coming. Snow and ice will melt.':'The sun is coming. The snow will melt.'):'The sun is coming out.'):'The sun goes behind the clouds.'):snowT?(ice>.9?'It is snowing again.':'It is starting to snow. Soon the river will freeze.'):'The snow stops.');did(w);wake(24)};
 $('sun').onclick=()=>weather('sun');$('rain').onclick=()=>weather('rain');$('night').onclick=()=>weather('night');$('snow').onclick=()=>weather('snow');
 const flakes=Array.from({length:640},()=>({e:Math.pow(R(),1.6),x:R()*6190,u:R(),f:rr(0,6)}));
 function snowfall(dt){
@@ -868,7 +870,7 @@ function far1(dt){                                 // things behind the ducks
   if(foxDone&&!fox&&!play&&ice>.92&&(foxRest+=dt)>80)foxDone=false;      // later it comes back
   if(ice>.92&&!fox&&!foxDone&&!guest&&!coons&&!deer&&!(fire&&fire.story!='signal')&&dt&&!swans.length&&st!='fly'&&st!='dying'){foxWait+=dt;if(foxWait>5){const d=R()<.5?1:-1;fox={d,x:724-d*(visible()+110),y:1045,s:.95,p:0,w:0,stop:0,did:false,goal:null,leap:0};
     foxDone=true;foxWait=foxRest=0;drag=null;hold=null;duckRule();if(play)say(whyNot());wake(40)}}
-  if(fox){const F=fox,run=ice<.9;F.p+=dt;
+  if(fox){const F=fox,run=ice<.9||thaw();F.p+=dt;
     if(run||hurry){F.goal=null;F.stop=0}
     if(F.leap){                                    // a real fox trick: jump high and dive nose first into the snow
       const a=F.leap+=dt;
@@ -901,12 +903,16 @@ function stamp(fn,x,y,s,F,p,al){                   // draw a bird and its trembl
   q.save();q.translate(x,y);q.scale(F*s,s);q.globalAlpha=al;for(let i=0;i<262;i+=4){const w=Math.sin(i*.11+p*3.4)*(1+i*.028);q.drawImage(tall,0,405-(i+4)*1.5,690,6,-230+w,(i)*.86,460,4*.86+.5)}
   q.globalAlpha=1;q.drawImage(tall,-230,-270,460,300);q.restore();
 }
-function swan(g,p,h){                              // faces right; h = 1: the neck bends into half a heart
-  const mx=(a,b)=>a+(b-a)*h,lg=(y0,y1,...c)=>{const a=g.createLinearGradient(0,y0,0,y1);c.forEach((v,i)=>a.addColorStop(i/(c.length-1),v));return a},bob=Math.sin(p*1.5)*1.2;g.translate(0,bob);
+function swanWing(g,k,far){                         // k: 0 closed, 1 raised
+  g.save();g.translate(far?26:14,-34);g.rotate((far?.2:0)-.12*k);g.scale(1,Math.max(.06,k));const a=g.createLinearGradient(0,-190,0,10);a.addColorStop(0,far?'#dfe6ec':'#ffffff');a.addColorStop(1,far?'#b9c5cf':'#dce4ea');g.fillStyle=a;
+  g.beginPath();g.moveTo(34,8);g.bezierCurveTo(44,-60,18,-140,-44,-188);let px1=-44,py1=-188;for(const[x,y]of[[-50,-162],[-60,-136],[-65,-109],[-66,-83],[-62,-58],[-54,-35],[-40,-14]]){g.bezierCurveTo(px1-20,py1-3,x-21,y-8,x,y);px1=x;py1=y}g.quadraticCurveTo(-30,10,34,8);g.fill();
+  g.strokeStyle='#8fa1b188';g.lineWidth=1.600;for(const[x,y]of[[-50,-162],[-60,-136],[-65,-109],[-66,-83],[-62,-58],[-54,-35]]){g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+26,y+2,x+52,y*.78+6);g.stroke()}g.strokeStyle='#8fa1b155';g.beginPath();g.moveTo(-14,-158);g.quadraticCurveTo(12,-92,4,-18);g.stroke();g.restore()}
+function swan(g,p,h,fl=0){                              // faces right; h = 1: the neck bends into half a heart
+  const mx=(a,b)=>a+(b-a)*h,lg=(y0,y1,...c)=>{const a=g.createLinearGradient(0,y0,0,y1);c.forEach((v,i)=>a.addColorStop(i/(c.length-1),v));return a},bob=Math.sin(p*1.5)*1.2;g.translate(0,bob);const u0=1-fl/2.200,up=fl>0?Math.min(1,Math.sin(Math.PI*Math.min(1,Math.max(0,u0)))*2.200):0,beat=up*(.62+.38*Math.sin(u0*2.200*8.500-1.200));if(up>0){g.translate(-6*up,-9*up);g.rotate(-.13*up);swanWing(g,beat,1)}
   const B=[mx(66,72),-26],C=[mx(112,34),mx(-58,-84)],D=[mx(44,42),mx(-104,-176)],E=[mx(84,103),mx(-134+Math.sin(p*.9)*2,-128)],at3=t=>{const u=1-t;return[0,1].map(i=>u*u*u*B[i]+3*u*u*t*C[i]+3*u*t*t*D[i]+t*t*t*E[i])};
   g.fillStyle=lg(-70,8,'#ffffff','#eef2f6','#b4c0cc');g.beginPath();g.moveTo(84,-10);g.bezierCurveTo(92,-34,66,-46,40,-44);g.bezierCurveTo(8,-50,-40,-52,-70,-44);g.bezierCurveTo(-88,-42,-100,-52,-108,-56);g.bezierCurveTo(-106,-34,-92,-8,-64,4);g.lineTo(60,6);g.quadraticCurveTo(80,4,84,-10);g.fill();
-  for(const[a,b,c,d]of[['#ffffff','#cdd6df',0,0],['#ffffff','#dbe2e9',12,7]]){g.fillStyle=lg(-84+d,-14,a,b);g.beginPath();g.moveTo(52-c,-22);g.bezierCurveTo(44-c,-62+d,4,-84+d,-34,-74+d);g.bezierCurveTo(-60,-70+d,-82,-60+d,-98,-62+d);g.bezierCurveTo(-88,-42+d,-54,-20,-8,-14);g.bezierCurveTo(16,-10,40,-12,52-c,-22);g.fill()}
-  g.strokeStyle='#9fafbd77';g.lineWidth=1.500;for(let i=0;i<6;i++){g.beginPath();g.moveTo(22-i*9,-24-i*2);g.quadraticCurveTo(-18-i*8,-34-i*4,-52-i*7,-44-i*3.500);g.stroke()}
+  for(const[a,b,c,d]of[['#ffffff','#cdd6df',0,0],['#ffffff','#dbe2e9',12,7]]){if(up>.12)break;g.fillStyle=lg(-84+d,-14,a,b);g.beginPath();g.moveTo(52-c,-22);g.bezierCurveTo(44-c,-62+d,4,-84+d,-34,-74+d);g.bezierCurveTo(-60,-70+d,-82,-60+d,-98,-62+d);g.bezierCurveTo(-88,-42+d,-54,-20,-8,-14);g.bezierCurveTo(16,-10,40,-12,52-c,-22);g.fill()}
+  if(up>.12)swanWing(g,beat);else{g.strokeStyle='#9fafbd77';g.lineWidth=1.500}for(let i=0;i<(up>.12?0:6);i++){g.beginPath();g.moveTo(22-i*9,-24-i*2);g.quadraticCurveTo(-18-i*8,-34-i*4,-52-i*7,-44-i*3.500);g.stroke()}
   let a=at3(0);for(let i=1;i<=26;i++){const t=i/26,b=at3(t);g.strokeStyle=`rgb(${236+t*16|0},${240+t*13|0},${245+t*9|0})`;g.lineWidth=27-15*Math.min(1,t*1.7)+Math.max(0,t-.85)*12;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();a=b}
   g.save();g.translate(...E);g.rotate(mx(.12+Math.sin(p*.7)*.03,1.02));g.fillStyle='#fdfefe';g.beginPath();g.ellipse(4,0,13,9.500,.08,0,7);g.fill();g.fillStyle='#d9772b';g.beginPath();g.moveTo(14,-6);g.quadraticCurveTo(26,-4,37,3);g.quadraticCurveTo(28,8,14,6);g.fill();g.fillStyle='#17191c';g.beginPath();g.moveTo(8,-3);g.lineTo(16,-8);g.lineTo(20,-3);g.lineTo(15,1);g.lineTo(15,6);g.lineTo(9,1);g.fill();g.beginPath();g.arc(7,-2.500,1.900,0,7);g.fill();g.restore();
 }
@@ -931,12 +937,12 @@ function birds(dt){
   // swans
   if(nightT&&nightV>.6&&!swans.length&&dt&&quietTime()&&!(aurora>.6&&hush>5&&deerRest<0)){swanWait+=dt;if(swanWait>9){swanWait=-35;love=0;const x=724-visible()-190;swans=[0,1].map(i=>({x:x-(1-i)*330,y:1352+i*16,p:i*2.3,f:1,fs:1,h:0,ring:i}));duckRule();wake(60)}}
   if(swans.length){const[A,B]=swans,S0=1.42,gap=232*S0*.5;
-    if(hurry)love=0;if(A.wish&&!love&&!hurry&&swans.every(o=>o.x>724-visible()-140&&o.x<724+visible()-60)){A.wish=0;love=.01;wake(12)}      // it is enough to see the head of the second one
+    if(hurry)love=0;if(A.wish&&!love&&!hurry&&!(B.fl>0)&&swans.every(o=>o.x>724-visible()-140&&o.x<724+visible()-60)){A.wish=0;love=.01;wake(12)}      // it is enough to see the head of the second one
     if(love){love+=dt;const lim=Math.max(0,visible()-345),mid=Math.max(724-lim,Math.min(724+lim,(A.x+B.x)/2)),go3=(o,to)=>{const v=Math.max(-88,Math.min(88,(to-o.x)*1.100));o.v=(o.v??48)+(v-(o.v??48))*(1-Math.exp(-dt*2));o.x+=o.v*dt},left=Math.abs(A.x-mid+gap)+Math.abs(B.x-mid-gap),near=left<16&&love>.9;B.f=left<90?-1:1;go3(A,mid-gap);go3(B,mid+gap);A.y+=(1360-A.y)*dt;B.y+=(1360-B.y)*dt;
       if(near&&!love.done&&love<100){love=100;secret('heart');if(sound&&ac)[392,494,587,784].forEach((f,i)=>setTimeout(()=>blip(f,f,1.3,.022),i*170))}if(love>105.5)love=0}
     else{B.f=1;for(const o of swans)o.x+=(hurry?230:nightT?48:85)*wide*dt*(1+.12*Math.sin(o.p*1.8));const want=B.x-330;A.x+=(want-A.x)*dt*.25}
-    for(const o of swans){o.p+=dt;o.fs+=(o.f-o.fs)*(1-Math.exp(-dt*3.5));o.h+=((love>=100?1:love?.45:0)-o.h)*(1-Math.exp(-dt*2.2));if((o.ring-=dt)<0&&!love){o.ring=2.1;drop(o.x+60*o.f,o.y+5)}
-      const F=Math.sign(o.fs||1)*Math.max(.28,Math.abs(o.fs));put(o.y,()=>{q.fillStyle='#0d141f55';q.beginPath();q.ellipse(o.x,o.y+4,126,8,0,0,7);q.fill();stamp(g=>swan(g,o.p,ease(o.h)),o.x,o.y+Math.sin(o.p*1.5)*1.500,S0,F,o.p,.42)})}
+    for(const o of swans){if(o.fl>0){const b=Math.floor((2.200-o.fl)/.74);o.fl=Math.max(0,o.fl-dt);if(b!=o.beat){o.beat=b;scrape(520,.06,.34);for(let i=0;i<7;i++)drop(o.x+rr(-90,90),o.y+rr(-4,12));for(let i=0;i<12;i++)parts.push({x:o.x+rr(-90,70),y:o.y,g:o.y+4,vx:rr(-90,90),vy:-rr(50,190),r:rr(1.500,3.600),s:.5,c:'#e6eff5'})}}o.p+=dt;o.fs+=(o.f-o.fs)*(1-Math.exp(-dt*3.5));o.h+=((love>=100?1:love?.45:0)-o.h)*(1-Math.exp(-dt*2.2));if((o.ring-=dt)<0&&!love){o.ring=2.1;drop(o.x+60*o.f,o.y+5)}
+      const F=Math.sign(o.fs||1)*Math.max(.28,Math.abs(o.fs));put(o.y,()=>{q.fillStyle='#0d141f55';q.beginPath();q.ellipse(o.x,o.y+4,126,8,0,0,7);q.fill();stamp(g=>swan(g,o.p,ease(o.h),o.fl||0),o.x,o.y+Math.sin(o.p*1.5)*1.500,S0,F,o.p,.42)})}
     if(swans.every(o=>o.x>724+visible()+210)){swans=[];duckRule();if(play)say(busy()?whyNot():'The swans are gone. Flick the stone up.')}else wake(1)}
   // flamingo
   const grey=!sunT&&!snowT&&!nightT&&sunV<.1&&nightV<.15&&cover<.04&&ice<.05;
@@ -950,7 +956,7 @@ function birds(dt){
     if((L.x-724)*L.d>visible()+150){flam=null;duckRule();if(play)say(busy()?whyNot():'The flamingo is gone. Flick the stone up.')}else wake(1)}
 }
 function birdTouched(x,y){
-  if(swans.length&&!love&&swans.some(o=>Math.abs(o.x-x)<175&&y>o.y-230&&y<o.y+30)){swans[0].wish=1;did('swan');still=0;drop(x,y+20);wake(12);return true}
+  if(swans.length&&!love&&swans.some(o=>Math.abs(o.x-x)<175&&y>o.y-230&&y<o.y+30)){const o=swans.find(o=>Math.abs(o.x-x)<175),both=swans.every(o=>o.x>724-visible()-140&&o.x<724+visible()-60);if(!both&&!(o.fl>0)){o.fl=2.200;o.beat=-1}swans[0].wish=1;did('swan');still=0;drop(x,y+20);wake(12);return true}
   if(flam&&flam.t<=0&&Math.abs(flam.x-x)<120&&y>flam.y-330&&y<flam.y+30){flam.t=2.8;did('flam');still=0;blip(330,250,.12,.02);setTimeout(()=>blip(350,240,.14,.02),190);wake(6);return true}
   return false;
 }
@@ -1019,12 +1025,18 @@ let si=0;
 const BOTTLE=[1010,2064];let rockAt={x:1012,y:2050,tx:1012,ty:2050},glass={s:0,t:0,n:0,told:0},puffs=[],sparks=[];
 const bare=()=>glass.s==0&&Math.hypot(rockAt.x-1012,(rockAt.y-2050)*1.6)>88;      // is the bottle uncovered?
 const puff=(x,y,r,vy,life,c,al,smoke)=>puffs.push({x,y,r,vy,life,a:0,c,al,smoke,f:rr(0,6)});
-const scrape=(f,v,l=.09)=>{if(!sound||!ac)return;try{const n=ac.createBuffer(1,ac.sampleRate*l|0,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const o=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();o.buffer=n;b.type='bandpass';b.frequency.value=f;g.gain.value=v;o.connect(b).connect(g).connect(ac.destination);o.start()}catch(e){}};
+// Every noise swells and fades like a breath.  No hard starts and no quick series: nothing here may sound like a bang.
+let lastSoft=0;const scrape=(f,v,l=.09)=>{if(!sound||!ac||ac.currentTime-lastSoft<.11)return;lastSoft=ac.currentTime;try{const L=Math.max(.24,l*1.500),n=ac.createBuffer(1,ac.sampleRate*L|0,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(Math.sin(Math.PI*Math.pow(i/d.length,.8)),2);const o=ac.createBufferSource(),b=ac.createBiquadFilter(),c=ac.createBiquadFilter(),g=ac.createGain();o.buffer=n;b.type='bandpass';b.Q.value=.6;b.frequency.value=f*.6;c.type='lowpass';c.frequency.value=1500;g.gain.value=Math.min(v,.1)*.55;o.connect(b).connect(c).connect(g).connect(ac.destination);o.start()}catch(e){}};
+let hum=null;function fireSound(){                 // the campfire: one warm, low, steady murmur
+  if(!ac||!hum&&!fire)return;
+  if(!hum)try{const n=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),d=n.getChannelData(0),N=d.length,m=ac.sampleRate*.5|0;let y=0;for(let i=0;i<N;i++){y=(y+.02*(Math.random()*2-1))/1.020;d[i]=y*3.500}for(let i=0;i<m;i++){const k=i/m;d[i]=d[i]*Math.sqrt(k)+d[N-m+i]*Math.sqrt(1-k)}const o=ac.createBufferSource(),b=ac.createBiquadFilter();hum=ac.createGain();o.buffer=n;o.loop=true;o.loopEnd=6-.5;b.type='lowpass';b.frequency.value=420;hum.gain.value=0;o.connect(b).connect(hum).connect(ac.destination);o.start()}catch(e){hum=null;return}
+  hum.gain.setTargetAtTime(sound&&fire?.11*Math.min(1.200,fire.p||0)*(.85+.15*Math.sin(T*.9)):0,ac.currentTime,.5)}
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():sound&&ac.resume()});
 function heavy(x,y,e){                             // take the rock, the bottle or a paper boat that stands on the ice
   if(play)return false;const u=px();
   if(robTouched(x,y)||scrollTake(x,y,e)||lampTouched(x,y)||coonTouched(x,y))return true;
   if(guest&&Math.abs(x-guest.x)<120&&y>guest.y-130&&y<guest.y+30){if(guest.ph=='sleep'){const n=guest.pet=(guest.pet||0)+1;guest.twitch=.4;if(n%3==2){guest.eye=2;blip(430,360,.12,.010)}else if(n%3==0){guest.tap=2.400;blip(300,210,.35,.012);puff(guest.x+guest.d*88,guest.y-22,12,-16,1.800,'222,230,238',.4,1)}else blip(520,420,.08,.01)}still=0;return true}
-  if(fire&&fire.a>2&&!(boat&&boat.cold)&&Math.abs(x-fire.x)<Math.max(105,24*u)&&y>fire.y-230&&y<fire.y+40){fire.flare=.9;fire.life-=.6;fire.nod=1;scrape(700,.16,.3);for(let i=0;i<18;i++)sparks.push({x:fire.x+rr(-40,40),y:fire.y-rr(30,120),vx:rr(-50,50),vy:-rr(160,340),a:0,l:rr(.9,2)});still=0;wake(4);return true}
+  if(fire&&fire.a>2&&!(boat&&boat.cold)&&Math.abs(x-fire.x)<Math.max(105,24*u)&&y>fire.y-230&&y<fire.y+40){fire.flare=.9;fire.life-=.6;fire.nod=1;scrape(420,.05,1);for(let i=0;i<18;i++)sparks.push({x:fire.x+rr(-40,40),y:fire.y-rr(30,120),vx:rr(-50,50),vy:-rr(160,340),a:0,l:rr(.9,2)});still=0;wake(4);return true}
   const stick=wood.find(o=>o.keep&&Math.abs(o.x-x)<270*deep(o.y)*o.l+16*u&&Math.abs(o.y-y)<Math.max(70,26*u));
   if(!stick&&boat&&boat.cold&&Math.abs(x-boat.x)<Math.max(75,24*u)&&y>boat.y-90&&y<boat.y+45){hand={id:e.pointerId,lug:'boat',ox:boat.x-x,oy:boat.y-y,x,y};still=0;wake(6);return true}
   if(bare()&&Math.abs(x-BOTTLE[0])<Math.max(95,26*u)&&Math.abs(y-BOTTLE[1])<Math.max(48,24*u)&&!(Math.abs(x-rockAt.x)<70&&Math.abs(y-rockAt.y)<40)){
@@ -1038,8 +1050,8 @@ function heavy(x,y,e){                             // take the rock, the bottle 
 function lug(x,y){const e=visible()-60;if(hand.lug=='scroll'){scrollMove(x,y);return}
   if(hand.lug=='rock'){rockAt.tx=Math.max(724-e,Math.min(724+e,x+hand.ox));rockAt.ty=Math.max(1950,Math.min(2150,y+hand.oy));wake(6)}
   else if(boat&&boat.cold){const nx=Math.max(724-e,Math.min(724+e,x+hand.ox)),ny=Math.max(1200,Math.min(2050,y+hand.oy));let d=0;if(!iceAt(nx,ny)&&ny<1500){boat.x=nx;boat.y=Math.min(ny,1400);boat.cold=0;boat.rest=0;boat.vx=breeze*30;boat.vy=-20;boat.ice=0;hand=null;drop(boat.x,boat.y);blip(420,700,.1,.03);say('It floats.');wake(8);return}if(iceAt(nx,ny)){d=Math.abs(nx-boat.x)+Math.abs(ny-boat.y)*.4;boat.x=nx;boat.y=ny}
-    if(fire&&fire.story=='lantern'&&!fire.flown&&fire.a>4&&nightV>.5&&fire.life>3&&Math.hypot(boat.x-fire.x,(boat.y-fire.y)*2)<215){lampFrom(boat);return}
-    if(fire&&fire.life>3&&Math.hypot(boat.x-fire.x,(boat.y-fire.y)*2)<95){fire.life=Math.min(130,fire.life+45);fire.flare=1;boat=null;hand=null;mark('boat',0);scrape(500,.25,.5);say('The fire is happy.')}wake(4);const w=wood.find(o=>o.keep);if(boat&&w&&!fire)rubbing(w,d)}
+    if(fire&&mayFly()&&fire.a>3&&nightV>.5&&fire.life>1&&Math.hypot(boat.x-fire.x,(boat.y-fire.y)*2)<215){lampFrom(boat);return}
+    if(fire&&fire.life>3&&Math.hypot(boat.x-fire.x,(boat.y-fire.y)*2)<95){fire.life=Math.min(130,fire.life+45);fire.flare=1;boat=null;hand=null;mark('boat',0);scrape(400,.06,1.2);say('The fire is happy.')}wake(4);const w=wood.find(o=>o.keep);if(boat&&w&&!fire)rubbing(w,d)}
 }
 function drawRock(){const R0=rockAt;if(!ROCKPIC)return;q.drawImage(ROCKPIC,R0.x-120,R0.y-80,240,160);
   if(cover>.05){q.save();q.globalAlpha=Math.min(1,cover*1.300);q.fillStyle='#eef3f8';q.beginPath();q.moveTo(R0.x-90,R0.y-26);q.bezierCurveTo(R0.x-70,R0.y-66,R0.x+40,R0.y-74,R0.x+72,R0.y-32);q.bezierCurveTo(R0.x+40,R0.y-40,R0.x+20,R0.y-24,R0.x-20,R0.y-34);q.bezierCurveTo(R0.x-50,R0.y-40,R0.x-60,R0.y-20,R0.x-90,R0.y-26);q.fill();q.restore()}}
@@ -1105,13 +1117,13 @@ function branchLife(dt){
 let fire=null,rub=0,rubSay=0,rubAt=0;
 const atBoat=w=>boat&&boat.cold&&Math.abs(w.x-boat.x)<=270*deep(w.y)*w.l+50&&Math.abs(w.y-boat.y)<=58;
 function rubbing(w,d){                             // the stick is moved over the paper boat
-  if(!atBoat(w))return;if(!boat.wax){boat.dry=(boat.dry||0)+d;if(boat.dry%60<d)scrape(rr(900,1500),.05,.06);if(!rubSay&&boat.dry>420){rubSay=1;say('Warm hands, but no fire. Something is missing.')}return}
-  if(!rubSay){rubSay=1;say(lit()>.5?'Dry wood, and a small flame.':'Paper and dry wood. What do cold hands do?')}if(rub%60<d&&lit()<.5)scrape(rr(900,1500),.07,.06);heat(w,d*(lit()>.5?.35:1));
+  if(!atBoat(w))return;if(!boat.wax){boat.dry=(boat.dry||0)+d;if(boat.dry%240<d)scrape(rr(600,800),.04,.3);if(!rubSay&&boat.dry>420){rubSay=1;say('Warm hands, but no fire. Something is missing.')}return}
+  if(!rubSay){rubSay=1;say(lit()>.5?'Dry wood, and a small flame.':'Paper and dry wood. What do cold hands do?')}if(rub%240<d&&lit()<.5)scrape(rr(600,800),.04,.3);heat(w,d*(lit()>.5?.35:1));
 }
 function heat(w,d){rub+=d;rubAt=T;const B=boat;
   if(rub>420&&R()<.5)puff(B.x+rr(-26,26),B.y-20,rr(10,20),-55,rr(1,1.800),'214,216,220',.5,1);if(rub>520&&rubSay==1){rubSay=2;say('It smells of smoke…')}
   if(rub>950&&lit()<.5){B.wick=1;blip(620,900,.18,.03);scrape(2200,.08,.2);say('The candle!')}
-  if(rub>1500){fire={story:nextEvening(),nod:0,x:B.x,y:B.y+6,a:0,life:85,flare:1,pop:0};boat=null;mark('boat',0);wood=wood.filter(o=>o!==w);hand=null;rub=rubSay=0;scrape(420,.3,.6);say('');secret('fire');wake(6)}
+  if(rub>1500){fire={story:nextEvening(),nod:0,x:B.x,y:B.y+6,a:0,life:85,flare:1,pop:0};boat=null;mark('boat',0);wood=wood.filter(o=>o!==w);hand=null;rub=rubSay=0;scrape(380,.07,1.4);say('');secret('fire');wake(6)}
 }
 function coach(dt){                                 // a small nudge towards the campfire, never the whole answer
   const B=boat;if(!B||!B.cold||fire||play)return;const w=wood.find(o=>o.keep);if(!w)return;
@@ -1120,15 +1132,14 @@ function coach(dt){                                 // a small nudge towards the
 }
 let pool=null,poolSaid=0;                          // meltwater under the fire
 function poolLife(dt){if(fire)pool={x:fire.x,y:fire.y,s:fire.s||deep(fire.y)*1.950,k:Math.min(1,fire.a/38),a:0};else if(pool&&(pool.a+=dt)>26)pool=null;if(!pool)return;const P=pool;
-  if(fire&&dt&&!poolSaid&&fire.a>3.200){poolSaid=1;say('Fire on ice? The ice is thick. Probably.');setTimeout(()=>{scrape(260,.09,.5);scrape(1700,.04,.12)},1500)}
+  if(fire&&dt&&!poolSaid&&fire.a>3.200){poolSaid=1;say('Fire on ice? The ice is thick. Probably.');}
   put(P.y-3,()=>{const k=(.35+.65*P.k)*(1-ease(P.a/26)*.55),al=1-ease((P.a-8)/18),n=26;q.save();q.translate(P.x,P.y+10*P.s);q.scale(P.s*k,P.s*k);for(const[g,c]of[[1.120,'#e9f3f8aa'],[1,'#5f8296'],[.86,'#3b5a6e']]){q.globalAlpha=al;q.fillStyle=c;q.beginPath();for(let i=0;i<=n;i++){const a=i/n*6.2832,w=1+.07*Math.sin(a*3+1)+.05*Math.sin(a*5+P.x)+.03*Math.sin(a*8);q.lineTo(Math.cos(a)*158*g*w,Math.sin(a)*37*g*w)}q.fill()}
     q.globalAlpha=al*.5;q.strokeStyle='#d7e8f0';q.lineWidth=2;for(const[x,y,l]of[[-70,14,40],[34,20,56],[70,-10,30]]){const o=Math.sin(T*1.300+x)*5;q.beginPath();q.moveTo(x+o,y);q.quadraticCurveTo(x+l/2+o,y+3,x+l+o,y);q.stroke()}q.restore()})}
-function fireLife(dt){poolLife(dt);if(dt&&hand&&!fire&&boat&&boat.cold&&lit()>.5){const w=wood.find(o=>o.keep);if(w&&atBoat(w)){wake(1);if(!rubSay){rubSay=1;say('Dry wood, and a small flame.')}heat(w,dt*430)}}
+function fireLife(dt){fireSound();poolLife(dt);if(dt&&(hand||rub>0)&&!fire&&boat&&boat.cold&&lit()>.5){const w=wood.find(o=>o.keep);if(w&&atBoat(w)){wake(1);if(!rubSay){rubSay=1;say('Dry wood, and a small flame.')}heat(w,dt*1050)}}
   if(T-rubAt>.9){const was=rub;rub=Math.max(0,rub-dt*400);if(was>0&&!rub&&boat&&rubSay>1){rubSay=1;say('The smoke is gone. Patience.')}}coach(dt);if(!fire)return;const F=fire;wake(1);F.a+=dt;F.life-=dt*(1+wetV*11+sunV*2);F.flare=Math.max(0,F.flare-dt*.8);
-  if(!iceAt(F.x,F.y)||F.life<=0){for(let i=0;i<16;i++)puff(F.x+rr(-60,60),F.y-rr(0,30),rr(20,42),-70,rr(1.500,3),'205,208,214',.5,1);scrape(2600,.14,.8);const wet=!iceAt(F.x,F.y)||wetV>.3;if(wet)pool=null;fire=null;say(wet?'The fire goes out with a long hiss.':'Only a little smoke, and a little water.');return}
+  if(!iceAt(F.x,F.y)||F.life<=0){for(let i=0;i<16;i++)puff(F.x+rr(-60,60),F.y-rr(0,30),rr(20,42),-70,rr(1.500,3),'205,208,214',.5,1);scrape(1500,.06,1.6);const wet=!iceAt(F.x,F.y)||wetV>.3;if(wet)pool=null;fire=null;say(wet?'The fire goes out with a long hiss.':'Only a little smoke, and a little water.');return}
   F.p=Math.min(1,F.a/2.600)*Math.min(1,F.life/14+.12)*(1+F.flare*.35);const s=F.s=deep(F.y)*1.950;
   if(R()<dt*16*F.p)sparks.push({x:F.x+rr(-26,26)*s,y:F.y-rr(20,80)*s,vx:rr(-22,22),vy:-rr(110,250)*s,a:0,l:rr(.9,2.200)});if(R()<dt*2.500)puff(F.x+rr(-14,14)*s,F.y-170*s*F.p,rr(16,30)*s,-80,rr(2,3.400),'190,194,204',.17,1);
-  if((F.pop-=dt)<0){F.pop=rr(.08,.6);scrape(rr(1400,3600),rr(.02,.09),rr(.015,.05))}
   put(F.y,()=>{q.save();q.translate(F.x,F.y);q.scale(s,s);q.fillStyle='#1a120c66';q.beginPath();q.ellipse(0,8,112,17,0,0,7);q.fill();
     q.lineCap='round';for(const[a,b,c,d,w]of[[-112,4,58,-20,17],[108,6,-52,-22,16],[-84,14,92,11,15],[-6,-54,-26,8,12],[8,-56,30,8,12]]){q.strokeStyle='#2a1a11';q.lineWidth=w;q.beginPath();q.moveTo(a,b);q.lineTo(c,d);q.stroke();q.strokeStyle='#7a5236';q.lineWidth=w*.4;q.beginPath();q.moveTo(a,b-w*.22);q.lineTo(c,d-w*.22);q.stroke()}
     q.fillStyle='#e9dcc4';q.beginPath();q.moveTo(-40,4);q.lineTo(-30,-15);q.lineTo(-10,2);q.fill();q.fillStyle='#1d1511';q.beginPath();q.moveTo(-32,-13);q.lineTo(-10,2);q.lineTo(-22,-20);q.fill();q.restore()});
@@ -1143,7 +1154,7 @@ function fireGlow(dt){                             // drawn last: light is not d
   if(fire&&fire.s){const F=fire,s=F.s,fl=1+.06*Math.sin(T*11)+.05*Math.sin(T*17.300),n=.32+.68*nightV;q.save();q.globalCompositeOperation='lighter';
     for(const[y,rx,ry,al]of[[F.y+10*s,760*s,250*s,.62],[F.y-110*s,430*s,430*s,.5]]){q.save();q.translate(F.x,y);q.scale(1,ry/rx);const r=rx*fl,g=q.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(255,170,80,${al*n*F.p})`);g.addColorStop(.35,`rgba(255,120,45,${al*.42*n*F.p})`);g.addColorStop(1,'rgba(255,90,20,0)');q.fillStyle=g;q.fillRect(-r,-r,2*r,2*r);q.restore()}q.restore();
     behind(F.y+20,()=>{q.save();q.globalAlpha=.26;q.translate(0,F.y*1.420);q.scale(1,-.420);flames(F);q.restore();flames(F)},'source-over')}
-  coonTable();lampDraw();
+  coonTable();if(lamp||replies.length){if(lamp&&lamp.s>.62)lampDraw();else behind(1e9,lampDraw,'source-over')}
   if(sparks.length){q.save();q.globalCompositeOperation='lighter';for(const p of sparks){p.a+=dt;p.x+=(p.vx+Math.sin(p.a*7+p.l*9)*34+breeze*24)*dt;p.y+=p.vy*dt;q.globalAlpha=Math.max(0,1-p.a/p.l);q.fillStyle=p.a<.4?'#ffe9a0':'#ff9a3c';q.beginPath();q.arc(p.x,p.y,Math.max(2.600,.8*px()),0,7);q.fill()}q.restore();sparks=sparks.filter(p=>p.a<p.l)}
 }
 const blow=(p,dt)=>{p.a+=dt;p.y+=p.vy*dt;p.x+=(p.smoke?breeze*22+Math.sin(p.a*2+p.f)*14:0)*dt;const f=p.a/p.life;if(f>=1)return;const r=p.r*(1+f*1.600),g=q.createRadialGradient(p.x,p.y,0,p.x,p.y,r);const al=p.al*Math.sin(Math.min(1,f*3)*Math.PI/2)*(1-f);g.addColorStop(0,`rgba(${p.c},${al})`);g.addColorStop(1,`rgba(${p.c},0)`);q.fillStyle=g;q.fillRect(p.x-r,p.y-r,2*r,2*r)};
@@ -1175,18 +1186,19 @@ function foxAsleep(F,al){                          // curled up, the tail over t
   g=q.createLinearGradient(-50,0,54,0);g.addColorStop(0,'#a24f22');g.addColorStop(.68,'#c4703a');g.addColorStop(.8,'#f0e4d5');g.addColorStop(1,'#faf4ea');q.fillStyle=g;const tp=F.tap>0?Math.abs(Math.sin(F.tap*5.200))*7*Math.min(1,F.tap*2):0;q.beginPath();q.moveTo(-52,-10);q.bezierCurveTo(-44,7,6,9,44,2-tp);q.bezierCurveTo(58,-2-tp,58,-15-tp,44,-15-tp);q.bezierCurveTo(14,-8-tp*.3,-18,-12,-40,-21);q.quadraticCurveTo(-54,-22,-52,-10);q.fill();q.restore();
 }
 function guestLife(dt){
-  if(fire&&fire.story=='fox'&&!guest&&!fox&&!deer&&fire.a>7&&fire.life>22&&dt){const d=fire.x>724+visible()*.35?1:R()<.5?1:-1;foxDone=true;foxRest=0;
+  if(fire&&fire.story=='fox'&&!guest&&!fox&&!deer&&fire.a>7&&fire.life>22&&!thaw()&&dt){const d=fire.x>724+visible()*.35?1:R()<.5?1:-1;foxDone=true;foxRest=0;
     guest={d,home:-d,x:724-d*(visible()+170),y:fire.y+36,s:1.850,p:0,w:0,stop:0,leap:0,ph:'come',t:0,twitch:0,to:fire.x-d*262};duckRule();if(play)say(whyNot())}
   if(!guest)return;const F=guest;F.p+=dt;F.t+=dt;F.twitch=Math.max(0,F.twitch-dt);wake(1);const wide=1+Math.max(0,visible()/724-1)*.7,off=!iceAt(F.x,F.y)&&Math.abs(F.x-724)<visible();
   const go2=n=>{F.ph=n;F.t=0},step=v=>{F.v=(F.v||0)+(v-(F.v||0))*(1-Math.exp(-dt*5));F.x+=F.d*F.v*dt;F.w+=dt*F.v/(10.500*F.s)};      // the paws move exactly as fast as the ground
   F.eye=Math.max(0,(F.eye||0)-dt);F.tap=Math.max(0,(F.tap||0)-dt);
-  if((hurry||off||!fire)&&F.ph!='go'&&F.ph!='up')go2(F.ph=='sleep'||F.ph=='down'?'up':'go');
+  if(thaw()&&!F.warned){F.warned=1;if(!play)say('The ice is getting soft. The fox feels it.')}
+  if((hurry||off||thaw()||!fire)&&F.ph!='go'&&F.ph!='up')go2(F.ph=='sleep'||F.ph=='down'?'up':'go');
   if(F.ph=='come'){F.stop=0;const l=(F.to-F.x)*F.d;step(Math.min(165*wide,26+l*.95));if(l<5){go2('look');F.stop=9;F.v=0}}
   else if(F.ph=='look'){F.stop=9;if(F.t>2.400)go2('down')}
   else if(F.ph=='down'){if(F.t>1.100)go2('sleep')}
   else if(F.ph=='sleep'){if(F.t>1.500&&F.t-dt<=1.500){secret('sleeper');evening('fox')}if(R()<dt*.12)F.twitch=.35}
   else if(F.ph=='up'){F.stop=9;if(F.t>1.500){F.d=F.home;F.stop=0;F.v=0;go2('go')}}
-  else{F.d=F.home;F.stop=0;step(hurry||off?430*wide:150*wide);if((F.x-724)*F.d>visible()+190){guest=null;duckRule();if(play)say(busy()?whyNot():'The fox is gone. No more guests.');return}}
+  else{F.d=F.home;F.stop=0;step(hurry||off||thaw()?430*wide:150*wide);if((F.x-724)*F.d>visible()+190){guest=null;duckRule();if(play)say(busy()?whyNot():'The fox is gone. No more guests.');return}}
   put(F.y,()=>{const k=F.ph=='down'?ease(F.t/1.100):F.ph=='sleep'?1:F.ph=='up'?1-ease(F.t/1.500):0;
     if(k<1){q.save();q.globalAlpha=1-Math.max(0,k*2-1);q.translate(0,F.y);q.scale(1,1-.42*k);q.translate(0,-F.y);const d=F.d;if(F.ph=='up')F.d=F.home;drawFox(F);F.d=d;q.restore()}if(k>.35)foxAsleep(F,Math.min(1,(k-.35)*2.200))});
 }
@@ -1298,8 +1310,8 @@ function deerLife(dt){
   if(D.ph=='out'){D.al=Math.min(1,D.t/2.600);D.y+=pace(1);if(D.t>5)to('stand')}
   else if(D.ph=='stand'){pace(0);if(D.t-dt<=1.200&&D.t>1.200)D.ear=.5;if(D.t>3.200)to('come')}
   else if(D.ph=='come'){const left=edge-D.y;D.y+=pace(Math.max(.12,Math.min(1,left/14)));if(left<2)to('gaze')}
-  else if(D.ph=='gaze'){pace(0);if(D.t>1.500&&D.t-dt<=1.500)secret('deer');const drink=D.t>11&&D.t<17.500;D.low+=((drink?1:0)-D.low)*(1-Math.exp(-dt*(drink?1.700:3)));if(D.low>.93&&(D.sip=(D.sip||0)-dt)<0){D.sip=1.300;drop(D.x,D.y+30)}
-    if(R()<dt*.22&&D.low<.1)D.ear=.4;if(D.t>30){D.low=0;to('back')}}
+  else if(D.ph=='gaze'){pace(0);if(D.t>1.500&&D.t-dt<=1.500)secret('deer');const drink=D.t>4&&D.t<8.500;D.low+=((drink?1:0)-D.low)*(1-Math.exp(-dt*(drink?1.700:3)));if(D.low>.93&&(D.sip=(D.sip||0)-dt)<0){D.sip=1.300;drop(D.x,D.y+30)}
+    if(R()<dt*.22&&D.low<.1)D.ear=.4;if(D.t>12){D.low=0;to('back')}}
   else if(D.ph=='back'){if(D.t<3.400){pace(0);D.al=1-ease((D.t-.9)/1.500)}
     else{if(!D.a){D.a=PI;D.walk=1;D.y-=(D.y-shore(D.x))*.24}D.y-=pace(1)*1.150;D.al=Math.min(ease((D.t-3.600)/2),1,Math.max(0,D.y-shore(D.x)-4)/34)}}
   else{D.turn=Math.max(0,D.turn-dt*6);D.low*=Math.exp(-dt*12);D.w+=dt*13;if(D.turn<.3){D.x+=D.d*430*D.s*dt;D.y+=(shore(D.x)+2-D.y)*(1-Math.exp(-dt*1.500));D.gone=(D.gone||0)+dt}D.air=Math.abs(Math.sin(D.t*5))*32*D.s;D.neck=-.25;D.al=Math.min(D.al+dt*4,1,Math.max(0,2.200-(D.gone||0))/.7);if(R()<dt*24)parts.push({x:D.x-D.d*40*D.s,y:D.y,g:D.y+4,vx:-D.d*rr(20,120)*D.s,vy:-rr(40,170)*D.s,r:rr(1.500,4)*D.s,s:.4*D.s,c:'#eef4fa'})}
@@ -1365,11 +1377,12 @@ const pieSlice=k=>h=>{q.save();q.translate(h[0]+5,h[1]-5);q.scale(k,k);q.fillSty
 const tinCup=h=>{q.fillStyle='#f0e9da';q.fillRect(h[0]-1,h[1]-13,14,14);q.fillStyle='#2f658f';q.fillRect(h[0]-1,h[1]-14,14,2.500);q.strokeStyle='#d8cfbd';q.lineWidth=2;q.beginPath();q.arc(h[0]+14,h[1]-6,4,-1.500,1.500);q.stroke()};
 const chitter=(n=3,v=.014)=>{for(let i=0;i<n;i++)setTimeout(()=>blip(rr(700,920),rr(520,640),.06,v),i*85)};
 function coonLife(dt){
-  if(fire&&fire.story=='raccoons'&&!coons&&!fire.served&&!guest&&!fox&&!deer&&fire.a>7&&fire.life>45&&nightV>.5&&dt){fire.served=1;const d=fire.x>724?1:-1,X=724-d*(visible()+120),mk=(x,to)=>({x,y:fire.y+62,to,f:d,w:rr(0,3),mv:1,sit:0,lean:0,look:0,p:rr(0,5),h1:[30,-46],h2:[36,-48],twitch:0,blink:0,chew:0});
+  if(fire&&fire.story=='raccoons'&&!coons&&!fire.served&&!guest&&!fox&&!deer&&fire.a>7&&fire.life>45&&nightV>.5&&!thaw()&&dt){fire.served=1;const d=fire.x>724?1:-1,X=724-d*(visible()+120),mk=(x,to)=>({x,y:fire.y+62,to,f:d,w:rr(0,3),mv:1,sit:0,lean:0,look:0,p:rr(0,5),h1:[30,-46],h2:[36,-48],twitch:0,blink:0,chew:0});
     coons={d,ph:'come',t:0,n:3,fx:fire.x,fy:fire.y,pot:0,pie:0,A:mk(X,fire.x+d*188),B:mk(X-d*175,fire.x-d*188)};duckRule();say(play?whyNot():'Do you smell coffee?');chitter()}
   if(!coons)return;const K=coons,{A,B,d}=K,both=[A,B],wide=1+Math.max(0,visible()/724-1)*.7;K.t+=dt;wake(1);
   const off=both.some(C=>!iceAt(C.x,C.y)&&Math.abs(C.x-724)<visible());
-  if((hurry||off||!fire||fire.life<5)&&K.ph!='go'){K.ph='go';K.run=hurry||off;K.t=0;chitter(4)}if(hurry)K.run=1;
+  if(thaw()&&!K.warned){K.warned=1;if(!play)say('The ice is getting soft. Time to pack.')}
+  if((hurry||off||thaw()||!fire||fire.life<5)&&K.ph!='go'){K.ph='go';K.run=hurry||off||thaw();K.t=0;chitter(4)}if(hurry||thaw())K.run=1;
   let t=K.ph=='meal'?K.t:-1;const on=(a,b)=>t>=a&&t<b,at=a=>t>=a&&t-dt<a;
   for(const C of both){C.p+=dt;C.twitch=Math.max(0,C.twitch-dt*2);C.blink-=dt;if(C.blink<-rr(2,6))C.blink=.14;if(R()<dt*.15)C.twitch=.5;C.g1=[24,-44];C.g2=[31,-40];C.gl=.06;C.ge=0;C.sp=8;C.chew=0;C.both=null;C.has=null}
   if(K.ph=='come'||K.ph=='go'){let ok=K.ph=='come';for(const C of both){
@@ -1431,11 +1444,12 @@ function coonTouched(x,y){const K=coons;if(!K)return false;const m=K.ph=='meal',
 
 /* ---------- a paper boat learns to fly: the sky lantern, and the answer from the other bank ---------- */
 let lamp=null,replies=[],shine=0;                  // shine: the northern lights get brighter for a while
+const mayFly=()=>!lamp&&!fire.flown&&!coons&&(fire.story=='lantern'||evenings.includes('lantern')&&!(fire.story=='raccoons'&&!fire.served));
 function lampFrom(B){                              // the boat comes close to the fire, close enough to be warm, not close enough to burn
-  lamp={x:B.x,y:B.y+8,x0:B.x,vx:0,vy:0,t:0,p:0,s:1,a:1,g:0,spin:0};fire.life=Math.max(fire.life,22);boat=null;hand=null;mark('boat',0);evening('lantern');say('The paper fills with warm air.');scrape(700,.05,.5);wake(8);
+  fire.flown=1;lamp={x:B.x,y:B.y+8,x0:B.x,vx:0,vy:0,t:0,p:0,s:1,a:1,g:0,spin:0};fire.life=Math.max(fire.life,32);boat=null;hand=null;mark('boat',0);evening('lantern');say('The paper fills with warm air.');scrape(700,.05,.5);wake(8);
 }
 function lampLife(dt){
-  if(fire&&fire.story=='lantern'&&!lamp&&!fire.flown&&dt){if(fire.a>8&&!(fire.tip>0)){fire.tip=1;say('Warm air wants to go up.')}if(fire.a>30&&fire.tip<2&&!hand){fire.tip=2;say('Paper is light. Not all of it has to burn.')}}
+  if(fire&&fire.story=='lantern'&&!lamp&&!fire.flown&&dt){if(fire.a>8&&!(fire.tip>0)){fire.tip=1;say('Warm air wants to go up.')}if(fire.a>30&&fire.tip<2&&!hand){fire.tip=2;say('Paper is light. Not all of it has to burn.')}if(fire.a>46&&fire.tip<3&&!hand){fire.tip=3;fire.life=Math.max(fire.life,45);say(boat?'Not into the fire. Beside it.':'What do we have that is made of paper?')}}
   shine+=((lamp&&lamp.out||replies.length&&replies[0].t<6?1:0)-shine)*(1-Math.exp(-dt*(lamp?.9:.22)));if(shine<.004)shine=0;if(shine)wake(1);
   if(lamp){const L=lamp;wake(1);if(fire)fire.flown=1;L.t+=dt;L.p+=dt;L.g=ease((L.t-1)/3);
     if(L.t>4.200){const up=ease((L.t-4.200)/4);L.vy+=(-(40+58*L.s)*up-L.vy)*(1-Math.exp(-dt*1.500));L.y+=L.vy*dt;
@@ -1618,7 +1632,7 @@ let quiet=0;const say=t=>{quiet=0;hint.textContent=t;hint.className=t?'':'off'};
 const px=()=>VW/(gc.clientWidth||VW);              // scene pixels per screen pixel
 
 const audio=()=>{if(!sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}};
-const blip=(f0,f1,len,vol)=>{if(!sound||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+len);a.gain.setValueAtTime(vol,n);a.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(a).connect(ac.destination);o.start();o.stop(n+len)};
+const blip=(f0,f1,len,vol)=>{if(!sound||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+len);const up=Math.min(.018,len*.3);a.gain.setValueAtTime(0,n);a.gain.linearRampToValueAtTime(vol,n+up);a.gain.exponentialRampToValueAtTime(.0006,n+len);a.gain.linearRampToValueAtTime(0,n+len+.02);o.connect(a).connect(ac.destination);o.start();o.stop(n+len+.03)};
 $('snd').onclick=e=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);audio();};
 
 const at=t=>{const u=t-S.t0;const m=S.m0+(S.n?S.v:22+S.v*.6)*u,z=NEAR*(Math.exp(m/DEEP)-1);return{m,z,x:S.x0+(z-S.z0)*S.r,h:Math.max(0,S.h0+S.vy*u-GRAV*u*u/2)}};
