@@ -868,7 +868,7 @@ function far1(dt){                                 // things behind the ducks
   // the fox comes when the ice is strong enough
   if(ice<.3){foxDone=false;foxWait=0}
   if(foxDone&&!fox&&!play&&ice>.92&&(foxRest+=dt)>80)foxDone=false;      // later it comes back
-  if(ice>.92&&!fox&&!foxDone&&!guest&&!coons&&!deer&&!(fire&&fire.story!='signal')&&dt&&!swans.length&&st!='fly'&&st!='dying'){foxWait+=dt;if(foxWait>5){const d=R()<.5?1:-1;fox={d,x:724-d*(visible()+110),y:1045,s:.95,p:0,w:0,stop:0,did:false,goal:null,leap:0};
+  if(ice>.92&&!fox&&!foxDone&&!guest&&!coons&&!deer&&!fire&&!far&&dt&&!swans.length&&st!='fly'&&st!='dying'){foxWait+=dt;if(foxWait>5){const d=R()<.5?1:-1;fox={d,x:724-d*(visible()+110),y:1045,s:.95,p:0,w:0,stop:0,did:false,goal:null,leap:0};
     foxDone=true;foxWait=foxRest=0;drag=null;hold=null;duckRule();if(play)say(whyNot());wake(40)}}
   if(fox){const F=fox,run=ice<.9||thaw();F.p+=dt;
     if(run||hurry){F.goal=null;F.stop=0}
@@ -1186,7 +1186,7 @@ function foxAsleep(F,al){                          // curled up, the tail over t
   g=q.createLinearGradient(-50,0,54,0);g.addColorStop(0,'#a24f22');g.addColorStop(.68,'#c4703a');g.addColorStop(.8,'#f0e4d5');g.addColorStop(1,'#faf4ea');q.fillStyle=g;const tp=F.tap>0?Math.abs(Math.sin(F.tap*5.200))*7*Math.min(1,F.tap*2):0;q.beginPath();q.moveTo(-52,-10);q.bezierCurveTo(-44,7,6,9,44,2-tp);q.bezierCurveTo(58,-2-tp,58,-15-tp,44,-15-tp);q.bezierCurveTo(14,-8-tp*.3,-18,-12,-40,-21);q.quadraticCurveTo(-54,-22,-52,-10);q.fill();q.restore();
 }
 function guestLife(dt){
-  if(fire&&fire.story=='fox'&&!guest&&!fox&&!deer&&fire.a>7&&fire.life>22&&!thaw()&&dt){const d=fire.x>724+visible()*.35?1:R()<.5?1:-1;foxDone=true;foxRest=0;
+  if(fire&&fire.story=='fox'&&!guest&&!fox&&!far&&!deer&&fire.a>7&&fire.life>22&&!thaw()&&dt){const d=fire.x>724+visible()*.35?1:R()<.5?1:-1;foxDone=true;foxRest=0;
     guest={d,home:-d,x:724-d*(visible()+170),y:fire.y+36,s:1.850,p:0,w:0,stop:0,leap:0,ph:'come',t:0,twitch:0,to:fire.x-d*262};duckRule();if(play)say(whyNot())}
   if(!guest)return;const F=guest;F.p+=dt;F.t+=dt;F.twitch=Math.max(0,F.twitch-dt);wake(1);const wide=1+Math.max(0,visible()/724-1)*.7,off=!iceAt(F.x,F.y)&&Math.abs(F.x-724)<visible();
   const go2=n=>{F.ph=n;F.t=0},step=v=>{F.v=(F.v||0)+(v-(F.v||0))*(1-Math.exp(-dt*5));F.x+=F.d*F.v*dt;F.w+=dt*F.v/(10.500*F.s)};      // the paws move exactly as fast as the ground
@@ -1206,7 +1206,7 @@ function guestLife(dt){
 // somebody walks through the forest with a torch.  The fire can speak to it
 function farLife(dt){
   if(fire&&fire.story=='signal'&&!far&&fire.a>8&&dt&&nightV<.55&&!fire.dayly&&fire.a>16&&nightT==0){fire.dayly=1;say('By day nobody sees it from far away.')}
-  if(fire&&fire.story=='signal'&&!far&&fire.a>8&&fire.life>12&&nightV>=.55&&dt){const d=fire.x>724?-1:1,x=724+d*Math.min(visible()*.62,1000);far={x,d:-d,p:0,a:0,ask:0,want:0,blink:0,n:0,look:0,out:0,idle:0,walk:1,show:5.500,seen:1,on:0};say('Look, between the trees.')}
+  if(fire&&fire.story=='signal'&&!far&&!fox&&!guest&&fire.a>8&&fire.life>12&&nightV>=.55&&dt){const d=fire.x>724?-1:1,x=724+d*Math.min(visible()*.62,1000);far={x,d:-d,p:0,a:0,ask:0,want:0,blink:0,n:0,look:0,out:0,idle:0,walk:1,show:5.500,seen:1,on:0};say('Look, between the trees.')}
   if(!far)return;const F=far;F.a+=dt;F.p+=dt;wake(1);
   if(fire){if(fire.nod){fire.nod=0;F.want=Math.min(5,F.want+1);F.ask=1.500;F.idle=0;F.seen=9}F.idle+=dt;
     if(F.idle>17&&F.seen<2){F.seen=9;say('Can they see your fire?')}}else F.out+=dt;
