@@ -1,5 +1,4 @@
-// Keeps a copy of the game so it also opens without internet.
-// With internet, players always get the newest version, so you never have to change this file.
+
 const CACHE = 'winter-river';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
