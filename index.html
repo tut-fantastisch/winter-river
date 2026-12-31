@@ -567,8 +567,8 @@ function sendDucks(){did('ducks');
   ducks=[[0,1235,.72,1],[190,1330,.86,0],[400,1262,.76,0]].map(([o,y,s,drake],i)=>({i,x:R0+o,y,h:y,s,drake,f:1,fs:1,peck:0,ate:0,p:i*2,v:rr(96,104)*(1+Math.max(0,visible()/724-1)*.45),ring:0,dip:0,talk:0,say:rr(3,9)+i*2}));
   wake(60);
 }
-const busy=()=>ducks.length>0||waiting||!!fox||!!guest||!!coons||!!deer||swans.length>0||!!flam;     // the rule: no stones while animals are here
-const whyNot=()=>ducks.length||waiting?'Ducks are swimming. No stones now.':swans.length?'Swans are swimming. No stones now.':flam?'A flamingo is here. No stones now.':deer?'Somebody is looking at you. No stones now.':coons?'Raccoons are having coffee. No stones now.':guest&&guest.ph=='sleep'?'The fox is asleep. No stones now.':'A fox is here. No stones now.';
+const busy=()=>ducks.length>0||waiting||!!fox||!!guest||!!coons||!!deer||swans.length>0||!!flam||!!raft;     // the rule: no stones while animals are here
+const whyNot=()=>raft?'Raccoons are crossing the river. No stones now.':ducks.length||waiting?'Ducks are swimming. No stones now.':swans.length?'Swans are swimming. No stones now.':flam?'A flamingo is here. No stones now.':deer?'Somebody is looking at you. No stones now.':coons?'Raccoons are having coffee. No stones now.':guest&&guest.ph=='sleep'?'The fox is asleep. No stones now.':'A fox is here. No stones now.';
 function duckRule(){if(!busy())hurry=false;call.disabled=waiting;show('call',ducks.length?'feed':'call',ducks.length?'Feed the ducks':'Call the ducks');if(!ducks.length)feeding=false;}
 let oats=[],feeding=false;
 function throwOats(x,y){                           // a handful lands where the ducks can reach it
@@ -975,7 +975,7 @@ function foxTouched(x,y){
   return false;
 }
 function near1(dt){                                // the boat
-  glassLife(dt);branchLife(dt);fireLife(dt);guestLife(dt);coonLife(dt);lampLife(dt);scrollLife(dt);farLife(dt);deerLife(dt);puffs.forEach(p=>{if(!p.smoke)blow(p,dt)});puffs=puffs.filter(p=>p.a<p.life);floating(dt);if(!boat)return;const B=boat,e=visible()-60;
+  glassLife(dt);branchLife(dt);fireLife(dt);guestLife(dt);coonLife(dt);raftLife(dt);lampLife(dt);scrollLife(dt);farLife(dt);deerLife(dt);puffs.forEach(p=>{if(!p.smoke)blow(p,dt)});puffs=puffs.filter(p=>p.a<p.life);floating(dt);if(!boat)return;const B=boat,e=visible()-60;
   B.p+=dt;if(B.cold&&!iceAt(B.x,B.y)){B.cold=0;B.rest=0}
   if(!B.rest){
     const s=deep(B.y);B.vx+=(breeze*16+gust*420)*dt;B.vx*=Math.exp(-dt*.75);B.vy*=Math.exp(-dt*.75);
@@ -1043,7 +1043,7 @@ let hum=null;function fireSound(){                 // the campfire: one warm, lo
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():sound&&ac.resume()});
 function heavy(x,y,e){                             // take the rock, the bottle or a paper boat that stands on the ice
   if(play)return false;const u=px();
-  if(robTouched(x,y)||scrollTake(x,y,e)||lampTouched(x,y)||coonTouched(x,y))return true;
+  if(robTouched(x,y)||scrollTake(x,y,e)||lampTouched(x,y)||coonTouched(x,y)||raftTouched(x,y))return true;
   if(guest&&Math.abs(x-guest.x)<Math.max(120,24*px())&&y>guest.y-Math.max(130,34*px())&&y<guest.y+Math.max(30,12*px())){if(guest.ph=='sleep'){const n=guest.pet=(guest.pet||0)+1;guest.twitch=.4;if(n%3==2){guest.eye=2;blip(430,360,.12,.010)}else if(n%3==0){guest.tap=2.400;blip(300,210,.35,.012);puff(guest.x+guest.d*88,guest.y-22,12,-16,1.800,'222,230,238',.4,1)}else blip(520,420,.08,.01)}still=0;return true}
   if(fire&&fire.a>2&&!(boat&&boat.cold)&&Math.abs(x-fire.x)<Math.max(105,24*u)&&y>fire.y-230&&y<fire.y+40){fire.flare=.9;fire.life-=.6;fire.nod=1;scrape(420,.05,1);for(let i=0;i<18;i++)sparks.push({x:fire.x+rr(-40,40),y:fire.y-rr(30,120),vx:rr(-50,50),vy:-rr(160,340),a:0,l:rr(.9,2)});still=0;wake(4);return true}
   const stick=wood.find(o=>o.keep&&Math.abs(o.x-x)<270*deep(o.y)*o.l+16*u&&Math.abs(o.y-y)<Math.max(70,26*u));
@@ -1368,6 +1368,7 @@ function coonDraw(C){                              // faces right, feet at y = 0
   q.fillStyle='#1d1816';q.beginPath();q.moveTo(-15,8);q.bezierCurveTo(-8,-6,8,-9,24,-3);q.bezierCurveTo(26,4,16,9,8,9);q.bezierCurveTo(0,9,-8,14,-15,8);q.fill();
   E('#ece6da',24,8,12,7.500,.1);q.strokeStyle='#3d342e';q.lineWidth=5;q.beginPath();q.moveTo(9,-14);q.quadraticCurveTo(20,-7,29,2);q.stroke();E('#0d0a09',34,5,4.300,3.600);
   if(C.blink>0){q.strokeStyle='#8a7f73';q.lineWidth=1.600;q.beginPath();q.moveTo(9,1);q.quadraticCurveTo(12.500,3.500,16,1);q.stroke()}else{E('#0a0706',12.500,.5,3.600,3.600);E('#ffe9b8',13.700,-.7,1.300,1.300)}
+  if(C.band)strawHat(C);if(C.cap)peakCap(C);
   if(C.chew>0){q.strokeStyle='#5b4c42';q.lineWidth=1.500;q.beginPath();q.moveTo(20,13);q.quadraticCurveTo(26,14+2.500*Math.sin(C.p*17),31,11);q.stroke()}
   q.restore();
   if(C.has)C.has(C.h1);arm(C.h1);q.restore();q.restore();
@@ -1451,6 +1452,53 @@ function coonTouched(x,y){const K=coons;if(!K)return false;const m=K.ph=='meal',
   return false;
 }
 
+/* ---------- a sunny day without ice: the raccoons cross the river on a raft and drink coffee ---------- */
+let raft=null,raftWait=0;const raftPic=document.createElement('canvas');raftPic.width=960;raftPic.height=540;const rq=raftPic.getContext('2d');      // 640 x 360 units, water at (320, 300)
+function strawHat(C){                              // worn between the ears; it goes up when somebody says hello
+  const l=C.lift||0;q.save();q.translate(-1+5*l,-15-17*l);q.rotate(-.1+.22*l);const g=q.createLinearGradient(-20,-24,20,0);g.addColorStop(0,'#c99a4a');g.addColorStop(.5,'#f0cf86');g.addColorStop(1,'#d9ae5e');
+  ELL('#8a632a',0,1.500,34,7);ELL('#e6c176',0,0,34,6.500);q.fillStyle=g;q.beginPath();q.moveTo(-18,-1);q.bezierCurveTo(-19,-17,-15,-24,-7,-23);q.quadraticCurveTo(0,-19,7,-23);q.bezierCurveTo(15,-24,19,-17,18,-1);q.quadraticCurveTo(0,4,-18,-1);q.fill();
+  q.fillStyle=C.band;q.beginPath();q.moveTo(-18.500,-8);q.quadraticCurveTo(0,-3.500,18.500,-8);q.lineTo(18.200,-1.500);q.quadraticCurveTo(0,3.500,-18.200,-1.500);q.fill();
+  q.strokeStyle='#a8782f88';q.lineWidth=1;for(const[a,b]of[[-24,3],[-12,4.500],[2,5],[15,4.300],[26,2.600]]){q.beginPath();q.moveTo(a*.7,1.500);q.lineTo(a,b);q.stroke()}for(const y of[-13,-17.500]){q.beginPath();q.moveTo(-16.500,y);q.quadraticCurveTo(0,y+4,16.500,y);q.stroke()}q.restore();
+}
+function peakCap(C){                               // a cap with a little duck on the front
+  const l=C.lift||0;q.save();q.translate(0+5*l,-13-18*l);q.rotate(-.06+.22*l);let g=q.createLinearGradient(-22,0,20,0);g.addColorStop(0,'#963f1f');g.addColorStop(.55,'#d5703a');g.addColorStop(1,'#b9542a');
+  q.fillStyle='#7a3118';q.beginPath();q.moveTo(8,-3);q.quadraticCurveTo(30,-9,45,2);q.quadraticCurveTo(46,5,42,5);q.quadraticCurveTo(26,-1,8,4);q.fill();q.fillStyle='#c25f30';q.beginPath();q.moveTo(8,-5);q.quadraticCurveTo(30,-11,45,1);q.quadraticCurveTo(27,-4,8,2);q.fill();
+  q.fillStyle=g;q.beginPath();q.moveTo(-22,2);q.bezierCurveTo(-25,-15,-14,-25,0,-25);q.bezierCurveTo(14,-25,23,-15,21,0);q.quadraticCurveTo(0,-4,-22,2);q.fill();q.strokeStyle='#7a311888';q.lineWidth=1.200;q.beginPath();q.moveTo(0,-25);q.quadraticCurveTo(-9,-14,-8,-1);q.moveTo(0,-25);q.quadraticCurveTo(17,-17,18,-2);q.stroke();ELL('#963f1f',0,-25,3,1.800);
+  q.fillStyle='#fbf0d8';q.beginPath();q.ellipse(6,-9.500,5.600,3.200,0,0,7);q.arc(10.500,-13.500,2.500,0,7);q.fill();q.fillStyle='#f0b13c';q.fillRect(12.600,-14,3,1.600);q.restore();
+}
+function raftLogs(){                               // six old logs, two ropes, a paddle
+  q.lineCap=q.lineJoin='round';
+  for(const[y,c,c2,l]of[[-17,'#6d4a2c','#8a6340',236],[-9,'#7d5735','#a07448',250],[1,'#8c623b','#b98a57',244]]){const g=q.createLinearGradient(0,y-9,0,y+9);g.addColorStop(0,c2);g.addColorStop(.55,c);g.addColorStop(1,'#3b2616');q.fillStyle=g;q.beginPath();q.roundRect(-l,y-8,l*2,17,8);q.fill();q.strokeStyle='#3b261699';q.lineWidth=1.500;for(let i=0;i<7;i++){const x=-l+34+i*l*.27;q.beginPath();q.moveTo(x,y-2+i%3);q.quadraticCurveTo(x+22,y-4+i%2*3,x+46,y-1);q.stroke()}
+    for(const m of[-1,1]){ELL('#d9b98a',m*(l-5),y,5,8);q.strokeStyle='#8a6340';q.lineWidth=1.200;q.beginPath();q.ellipse(m*(l-5),y,2.400,4.200,0,0,7);q.stroke()}}
+  for(const x of[-186,186]){q.strokeStyle='#d8c191';q.lineWidth=5;for(const o of[-5,3]){q.beginPath();q.moveTo(x+o,-24);q.quadraticCurveTo(x+o+5,-8,x+o,9);q.stroke()}}
+}
+function raftDraw(r){                              // everything once on a sheet, then the sheet and its trembling reflection
+  const keep=q;q=rq;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,960,540);q.setTransform(1.5,0,0,1.5,480,450);q.save();q.beginPath();q.rect(-320,-300,640,306);q.clip();
+  q.rotate(Math.sin(r.p*1.100)*.012);raftLogs();coonDraw(r.A);coonDraw(r.B);q.save();q.translate(-4,-13);q.scale(1.350,1.350);ELL('#1a120c66',0,1,24,4);coffeePot(0,0);q.restore();q.restore();q=keep;
+  const s=r.s;q.save();q.translate(r.x,r.y+Math.sin(r.p*1.500)*1.800);q.scale(s,s);q.globalAlpha=.36;for(let i=0;i<250;i+=4){const w=Math.sin(i*.1+r.p*3.200)*(1+i*.025);q.drawImage(raftPic,0,450-(i+4)*1.5,960,6,-320+w,6+i*.86,640,4*.86+.5)}
+  q.globalAlpha=1;q.fillStyle='#1a221f55';q.beginPath();q.ellipse(0,8,250,7,0,0,7);q.fill();q.drawImage(raftPic,-320,-300,640,360);q.restore();
+}
+function raftLife(dt){
+  const fine=sunT&&!nightT&&!snowT&&!wetT&&sunV>.6&&nightV<.15&&cover<.04&&ice<.04;
+  if(fine&&!raft&&dt&&!boat&&quietTime()){raftWait+=dt;if(raftWait>16){raftWait=-75;const d=breeze<0?-1:1,mk=(x,f)=>({x,y:-15,f,w:0,mv:0,sit:1,lean:.03,look:0,p:rr(0,5),h1:[29,-46],h2:[36,-34],twitch:0,blink:0,chew:0,act:0,both:null,has:tinCup});
+    raft={d,x:724-d*(visible()+260),y:1500,s:.86,p:0,t:0,ring:0,n:0,A:mk(-122,1),B:mk(122,-1)};raft.A.band='#2f658f';raft.B.cap=1;duckRule();say('Who is crossing the river?');chitter(3,.010);wake(60)}}
+  if(!raft)return;const r=raft,wide=1+Math.max(0,visible()/724-1)*.6,fast=hurry||!!snowT||ice>.15;r.t+=dt;r.p+=dt;r.v=(r.v??58)+((fast?300:58)-(r.v??58))*(1-Math.exp(-dt*1.500));r.x+=r.d*r.v*wide*dt;r.y=1500+Math.sin(r.t*.21)*16;wake(1);
+  if((r.ring-=dt)<0){r.ring=fast?.45:1.700;drop(r.x+r.d*215,r.y+8)}
+  [r.A,r.B].forEach((C,i)=>{const t=r.t+i*2.600,c=t%7.200,up=c>1.200&&c<3.400;C.p+=dt;C.twitch=Math.max(0,C.twitch-dt*2);C.blink-=dt;if(C.blink<-rr(2,6))C.blink=.14;if(R()<dt*.12)C.twitch=.5;let g1=up?[37,-74]:[29,-46],g2=[36,-34],gl=up?-.12:.05,sp=7;
+    if(C.act>0){C.act-=dt;sp=13;if(C.do=='cheers'){g1=[52,-86+4*Math.sin(C.act*6)];gl=-.1}else{g2=[42,-104-(C.act>.35&&C.act<1.500?20:0)];g1=[29,-46];gl=.1}}
+    C.lift=(C.lift||0)+((C.act>.35&&C.act<1.500&&C.do=='wave'?1:0)-(C.lift||0))*(1-Math.exp(-dt*11));
+    const k=1-Math.exp(-dt*sp);for(const j of[0,1]){C.h1[j]+=(g1[j]-C.h1[j])*k;C.h2[j]+=(g2[j]-C.h2[j])*k}C.look+=(gl-C.look)*(1-Math.exp(-dt*6))});
+  if(R()<dt*2.400)puff(r.x+rr(-10,10),r.y-68*r.s,rr(5,9),-30,rr(1.200,2),'236,240,242',.3,1);
+  if(boat&&!boat.rest&&!boat.cold&&Math.abs(boat.x-r.x)<235&&Math.abs(boat.y-r.y)<34&&!(boat.hit>0)){boat.hit=.7;boat.bumps++;boat.vy=(boat.y>r.y?1:-1)*170;drop(boat.x,boat.y);blip(190,110,.12,.05);r.A.twitch=r.B.twitch=1}
+  put(r.y+6,()=>raftDraw(r));
+  if((r.x-724)*r.d>visible()+270){raft=null;duckRule();if(play)say(busy()?whyNot():'The raccoons are gone. Flick the stone up.')}
+}
+function raftTouched(x,y){const r=raft,u=px();if(!r||Math.abs(x-r.x)>215||y<r.y-Math.max(175,34*u)||y>r.y+Math.max(26,12*u))return false;
+  still=0;wake(6);chitter(2);const n=++r.n,C=x<r.x?r.A:r.B;C.twitch=1;
+  if(n%3==0){for(const c of[r.A,r.B]){c.do='cheers';c.act=2}setTimeout(()=>{blip(1900,1850,.16,.03);blip(2500,2450,.12,.02)},420);say('Cheers.')}else{C.do='wave';C.act=1.900;if(n==1)say('')}
+  return true;
+}
+
 /* ---------- a paper boat learns to fly: the sky lantern, and the answer from the other bank ---------- */
 let lamp=null,replies=[],shine=0;                  // shine: the northern lights get brighter for a while
 const mayFly=()=>!lamp&&!fire.flown&&!coons&&(fire.story=='lantern'||evenings.includes('lantern')&&!(fire.story=='raccoons'&&!fire.served));
@@ -1503,6 +1551,7 @@ function lampTouched(x,y){const L=lamp;if(!L||L.a<.4)return false;const r=Math.m
 let scroll=null,inkN=0;try{inkN=+localStorage.getItem('river-ink')||0}catch(e){}
 const INK=[['deer','When the sky is green, do nothing.'],['pie','Two will bring a cherry pie. Watch the one who looks at the sky.']];
 const onRock=()=>[rockAt.x-6,rockAt.y-50];
+for(const n of['note','bill']){const D=$(n),open=D.showModal.bind(D);let t=-1e9;D.showModal=()=>{t=performance.now();open()};D.addEventListener('click',e=>{if(performance.now()-t<450){e.stopImmediatePropagation();e.preventDefault()}},true)}      // the tap that opens a letter must not press a button inside it
 function noteOpen(ink){                            // ink: the second message, made visible by the fire
   const N=$('note');N.classList.toggle('warm',!!ink);$('nh').textContent='';$('nh').removeAttribute('aria-label');$('cork').hidden=iceAt(...BOTTLE);$('keep').textContent=glass.s==4||ink?'Keep it dry':'Keep it for later';
   if(ink){$('nt').textContent='Between the lines';$('nh').setAttribute('role','text');$('nh').setAttribute('aria-label',ink);let i=0;for(const w of ink.split(' ')){const b=document.createElement('span');b.className='w';b.ariaHidden='true';for(const c of w){const s=document.createElement('span');s.textContent=c;s.style.animationDelay=(.5+i++*.105).toFixed(2)+'s';b.append(s)}i++;$('nh').append(b,' ')}}
@@ -1531,14 +1580,15 @@ function drawScroll(S,held){                       // an old folded sheet, its e
 }
 function scrollTake(x,y,e){const S=scroll;if(!S||Math.abs(x-S.x)>Math.max(62,24*px())||Math.abs(y-S.y+8)>Math.max(36,22*px()))return false;
   hand={id:e.pointerId,lug:'scroll',ox:S.x-x,oy:S.y-y,x,y,go:0};still=0;wake(4);return true}
-function scrollMove(x,y){const S=scroll,X=x+hand.ox,Y=y+hand.oy,e=visible()-60;if(!S)return;hand.go+=Math.hypot(x-hand.x,y-hand.y);hand.x=x;hand.y=y;if(hand.go<16)return;
+function scrollMove(x,y){const S=scroll,X=x+hand.ox,Y=y+hand.oy,e=visible()-60;if(!S)return;hand.go=Math.max(hand.go,Math.hypot(x-hand.x,y-hand.y));if(hand.go<tapSize())return;
   let nx=Math.max(724-e,Math.min(724+e,X)),ny=Math.max(1180,Math.min(2120,Y));const[rx,ry]=onRock();if(!iceAt(nx,ny)&&Math.hypot(nx-rx,ny-ry)>60){if(!S.wet){S.wet=1;say('Not into the water. It is paper.')}return}
   if(fire){const dx=nx-fire.x,dy=(ny-fire.y)*2,d=Math.hypot(dx,dy);if(d<150){const k=150/Math.max(1,d);nx=d<1?fire.x+150:fire.x+dx*k;ny=fire.y+dy*k/2;if(!(S.singe>0)){S.singe=1;say('Careful. It is 150 years old.');scrape(1900,.06,.15)}}}
   S.on=0;S.home=0;S.x=nx;S.y=ny;wake(4)}
-function scrollDrop(){const S=scroll;if(!S)return;if(hand.go<16){letter();noteOpen()}else{const[rx,ry]=onRock();if(Math.hypot(S.x-rx,S.y-ry)<70)S.on=1;else if(!fire)say('It is cold here.')}}
+const tapSize=()=>Math.max(24,14*px());            // a finger never stays quite still
+function scrollDrop(){const S=scroll;if(!S)return;if(hand.go<tapSize()||S.on){letter();noteOpen()}else{const[rx,ry]=onRock();if(Math.hypot(S.x-rx,S.y-ry)<70)S.on=1;else if(!fire)say('It is cold here.')}}
 $('keep').onclick=()=>{$('note').dataset.keep='1';$('note').close()};
 $('note').addEventListener('close',()=>{const N=$('note'),keep=N.dataset.keep;delete N.dataset.keep;
-  if(glass.s==2){if(keep){const[x,y]=onRock();glass.s=4;scroll={x,y,on:1,warm:0,said:0,singe:0};say('It lies on the rock. There it stays dry.');wake(3)}else{glass.s=3;glass.t=0;wake(3)}}
+  if(glass.s==2){if(keep||!N.dataset.cork){const[x,y]=onRock();glass.s=4;scroll={x,y,on:1,warm:0,said:0,singe:0};say('It lies on the rock, nice and dry. You can read it again.');wake(3)}else{glass.s=3;glass.t=0;wake(3)}}
   else if(glass.s==4&&N.dataset.cork){scroll=null;glass.s=3;glass.t=0;wake(3)}
   else if(scroll&&!scroll.on){scroll.home=1;wake(3)}
   delete N.dataset.cork});
@@ -1774,13 +1824,13 @@ $('help').onclick=()=>{listSecrets();$('guide').showModal();$('guide').scrollTop
 $('wipe').onclick=()=>{best={n:0,d:0};try{localStorage.removeItem('skip-best');localStorage.removeItem('river-secrets')}catch(e){}found=new Set();listSecrets();showBest();drawWay();$('wipe').textContent='Cleared';setTimeout(()=>$('wipe').textContent='Clear score and secrets',2500)};
 $('again').onclick=()=>{                           // back to the very first moment
   hurry=false;ducks=[];gulls=[];leaf2=[];parts=[];texts=[];waiting=false;drag=hold=hand=turn=null;S=null;st='idle';aim=0;tip=0;
-  sunT=snowT=sunV=snowV=cover=ice=nightT=nightV=wetT=wetV=aurora=rain=rainFor=0;document.body.classList.remove('night');boats=0;boat=fox=jump=flam=null;swans=[];swanWait=flamWait=love=0;wood=[newStick()];rockAt={x:1018,y:2056,tx:1018,ty:2056};glass={s:0,t:0,n:0,told:0};fire=pool=null;poolSaid=0;guest=far=deer=coons=lamp=scroll=robber=crumbFall=null;replies=[];shine=0;hush=deerRest=0;puffs=[];sparks=[];sip=bloom=rub=rubSay=0;slip={t:0,s:0};oats=[];owls=[];stars=[];gold=[];feeding=foxDone=false;foxWait=foxRest=still=0;frozen=false;wind=0;gust=0;dir=breeze=1;T=20;next=24;until=21;drops.fill(-99);sways.fill(-99);
+  sunT=snowT=sunV=snowV=cover=ice=nightT=nightV=wetT=wetV=aurora=rain=rainFor=0;document.body.classList.remove('night');boats=0;boat=fox=jump=flam=null;swans=[];swanWait=flamWait=love=0;wood=[newStick()];rockAt={x:1018,y:2056,tx:1018,ty:2056};glass={s:0,t:0,n:0,told:0};fire=pool=null;poolSaid=0;raftWait=0;raft=guest=far=deer=coons=lamp=scroll=robber=crumbFall=null;replies=[];shine=0;hush=deerRest=0;puffs=[];sparks=[];sip=bloom=rub=rubSay=0;slip={t:0,s:0};oats=[];owls=[];stars=[];gold=[];feeding=foxDone=false;foxWait=foxRest=still=0;frozen=false;wind=0;gust=0;dir=breeze=1;T=20;next=24;until=21;drops.fill(-99);sways.fill(-99);
   play=false;document.body.classList.remove('play');for(const b of['sun','night','rain','snow','boat','stone'])mark(b,0);$('gull').disabled=false;duckRule();
   $('n').textContent=0;$('m').textContent='0 m';$('w').textContent='skips';showBest();drawWay();seen=new Set();say('Touch the water, the sky or the trees');wake(1);
 };
 $('stone').onclick=()=>{did('stone');
   play=!play;hurry=play&&busy();if(hurry){oats=[];feeding=false}mark('stone',play);document.body.classList.toggle('play',play);duckRule();drag=null;hold=null;
-  if(play){if(boat){boat=null;wood=wood.filter(w=>w.keep);mark('boat',0)}scatter();st=st=='over'?'idle':st;showBest();drawWay();say(busy()?(ducks.length?'The ducks are swimming away. One moment.':swans.length?'The swans are swimming away. One moment.':flam?'The flamingo is leaving. One moment.':coons?'The raccoons are packing. One moment.':'The fox is leaving. One moment.'):'Pull the stone toward the golden leaves and let go.');cv.focus({preventScroll:true})}else say('');wake(2);
+  if(play){if(boat){boat=null;wood=wood.filter(w=>w.keep);mark('boat',0)}scatter();st=st=='over'?'idle':st;showBest();drawWay();say(busy()?(raft?'The raccoons are paddling away. One moment.':ducks.length?'The ducks are swimming away. One moment.':swans.length?'The swans are swimming away. One moment.':flam?'The flamingo is leaving. One moment.':coons?'The raccoons are packing. One moment.':'The fox is leaving. One moment.'):'Pull the stone toward the golden leaves and let go.');cv.focus({preventScroll:true})}else say('');wake(2);
 };
 let hand=null,turn=null;
 cv.addEventListener('pointerdown',e=>{if(e.button)return;audio();const[x,y]=spot(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
