@@ -965,7 +965,7 @@ function birds(dt){
 }
 function birdTouched(x,y){
   const u=px(),o=!love&&[...swans].sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
-  if(o&&Math.abs(o.x-x)<Math.max(175,24*u)&&y>o.y-Math.max(230,34*u)&&y<o.y+Math.max(30,12*u)){const more=Math.max(0,visible()/724-1)*230,both=swans.every(o=>o.x>724-visible()-140+more&&o.x<724+visible()-60);if((!both||swans.kissed)&&!(o.fl>0)){o.fl=2.200;o.beat=-1}if(!swans.kissed)swans[0].wish=1;did('swan');still=0;drop(x,y+20);wake(12);return true}
+  if(o&&Math.abs(o.x-x)<Math.max(175,24*u)&&y>o.y-Math.max(230,34*u)&&y<o.y+Math.max(30,12*u)){const more=Math.max(0,visible()/724-1)*230,both=swans.every(o=>o.x>724-visible()-140+more&&o.x<724+visible()-60);if((!both||swans.kissed)&&!(o.fl>0)){o.fl=2.200;o.beat=-1}if(!swans.kissed)swans[0].wish=1;else swans.kissed=0;did('swan');still=0;drop(x,y+20);wake(12);return true}
   if(flam&&flam.t<=0&&Math.abs(flam.x-x)<Math.max(120,24*u)&&y>flam.y-330&&y<flam.y+30){flam.t=2.8;did('flam');still=0;blip(330,250,.12,.02);setTimeout(()=>blip(350,240,.14,.02),190);wake(6);return true}
   return false;
 }
