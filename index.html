@@ -1025,7 +1025,7 @@ function glow(dt){                                 // lights that shine at night
 let si=0;
 
 /* ---------- the rock, the green bottle, the dry branch, the campfire ---------- */
-const BOTTLE=[1010,2064];let rockAt={x:1012,y:2050,tx:1012,ty:2050},glass={s:0,t:0,n:0,told:0},puffs=[],sparks=[];
+const BOTTLE=[1010,2064];let rockAt={x:1018,y:2056,tx:1018,ty:2056},glass={s:0,t:0,n:0,told:0},puffs=[],sparks=[];
 const bare=()=>glass.s==0&&Math.hypot(rockAt.x-1012,(rockAt.y-2050)*1.6)>88;      // is the bottle uncovered?
 const puff=(x,y,r,vy,life,c,al,smoke)=>puffs.push({x,y,r,vy,life,a:0,c,al,smoke,f:rr(0,6)});
 // Every noise swells and fades like a breath.  No hard starts and no quick series: nothing here may sound like a bang.
@@ -1076,7 +1076,7 @@ function glassLife(dt){
     if(r.go>26){r.go=0;scrape(rr(120,210),.13,.12);drop(r.x+rr(-60,60),r.y+20);for(let i=0;i<4;i++)puff(r.x-dx/l*70+rr(-30,30),r.y+rr(5,34),rr(18,34),-6,rr(1.500,2.600),'92,84,70',.42)}
     if(bare()&&!glass.told){glass.told=1;say('Something green is lying there.')}}
   else{r.tx=r.x;r.ty=r.y}
-  if((glass.s==0||glass.s==4)&&Math.hypot(r.x-1012,(r.y-2050)*1.6)>20)put(1990,()=>{drawBottle(...BOTTLE,.92,-.16,ice>.4?.4:.8,1);const f=(T*.35)%1;if(f<.16&&glass.s==0){q.save();q.globalAlpha=Math.sin(f/.16*Math.PI)*.9;q.fillStyle='#f1fff0';q.translate(BOTTLE[0]-30,BOTTLE[1]-12);for(const a of[0,Math.PI/2]){q.rotate(a);q.beginPath();q.ellipse(0,0,15,2.400,0,0,7);q.fill()}q.restore()}});
+  if((glass.s==0||glass.s==4)&&Math.hypot(r.x-1012,(r.y-2050)*1.6)>5)put(1990,()=>{drawBottle(...BOTTLE,.92,-.16,ice>.4?.4:.8,1);const f=(T*.35)%1;if(f<.16&&glass.s==0){q.save();q.globalAlpha=Math.sin(f/.16*Math.PI)*.9;q.fillStyle='#f1fff0';q.translate(BOTTLE[0]-30,BOTTLE[1]-12);for(const a of[0,Math.PI/2]){q.rotate(a);q.beginPath();q.ellipse(0,0,15,2.400,0,0,7);q.fill()}q.restore()}});
   put(r.y+20,drawRock);
   const P=glass;if(P.s==1||P.s==3){P.t+=dt;wake(1);const f=ease(P.s==1?P.t/1.400:1-P.t/1.100),X=BOTTLE[0]+(724-BOTTLE[0])*f,Y=BOTTLE[1]+(1220-BOTTLE[1])*f-Math.sin(f*Math.PI)*80;
     P.over=()=>drawBottle(X,Y,.92+2.300*f,-.16-.5*f+Math.sin(P.t*6)*.06*f,1,0);
@@ -1545,7 +1545,7 @@ function scarfTail(g){const w=i=>Math.sin(g.p*9+i)*4;for(const[dy,c,l]of[[5,'#9c
   q.strokeStyle='#ffd9b0';q.lineWidth=2.200;for(const x of[-41,-46]){q.beginPath();q.moveTo(x,-21+w(1.800));q.lineTo(x-1,-11+w(1.800));q.stroke()}q.restore()}}
 /* the bill, while somebody reads it */
 function heistPlan(){                              // only once, only after there was time to read everything
-  clearTimeout(heistPlan.id);$('bw').textContent='';if(found.has('scarf')||calm.matches)return;heistPlan.id=setTimeout(heistGo,15000)}
+  clearTimeout(heistPlan.id);$('bw').textContent='';if(found.has('scarf')||calm.matches)return;heistPlan.id=setTimeout(heistGo,8000)}
 function heistGo(){const D=$('bill'),slipEl=D.querySelector('.slip');if(!D.open||slip.s!=2)return;
   let c=$('bg');const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H2=innerHeight;c.width=W*dpr;c.height=H2*dpr;c.style.display='block';const k=c.getContext('2d'),g=newGull({s:.86});heist={g,hold:0,down:false,ph:0,t:0,got:false,torn:false};cry(0,1.100,.03);
   const base='rotate(-1.6deg)',end=()=>{c.style.display='none';slipEl.style.transform='';slipEl.style.transformOrigin=''};let lastT=performance.now();
@@ -1768,7 +1768,7 @@ $('help').onclick=()=>{listSecrets();$('guide').showModal();$('guide').scrollTop
 $('wipe').onclick=()=>{best={n:0,d:0};try{localStorage.removeItem('skip-best');localStorage.removeItem('river-secrets')}catch(e){}found=new Set();listSecrets();showBest();drawWay();$('wipe').textContent='Cleared';setTimeout(()=>$('wipe').textContent='Clear score and secrets',2500)};
 $('again').onclick=()=>{                           // back to the very first moment
   hurry=false;ducks=[];gulls=[];leaf2=[];parts=[];texts=[];waiting=false;drag=hold=hand=turn=null;S=null;st='idle';aim=0;tip=0;
-  sunT=snowT=sunV=snowV=cover=ice=nightT=nightV=wetT=wetV=aurora=rain=rainFor=0;document.body.classList.remove('night');boats=0;boat=fox=jump=flam=null;swans=[];swanWait=flamWait=love=0;wood=[newStick()];rockAt={x:1012,y:2050,tx:1012,ty:2050};glass={s:0,t:0,n:0,told:0};fire=pool=null;poolSaid=0;guest=far=deer=coons=lamp=scroll=robber=crumbFall=null;replies=[];shine=0;hush=deerRest=0;puffs=[];sparks=[];sip=bloom=rub=rubSay=0;slip={t:0,s:0};oats=[];owls=[];stars=[];gold=[];feeding=foxDone=false;foxWait=foxRest=still=0;frozen=false;wind=0;gust=0;dir=breeze=1;T=20;next=24;until=21;drops.fill(-99);sways.fill(-99);
+  sunT=snowT=sunV=snowV=cover=ice=nightT=nightV=wetT=wetV=aurora=rain=rainFor=0;document.body.classList.remove('night');boats=0;boat=fox=jump=flam=null;swans=[];swanWait=flamWait=love=0;wood=[newStick()];rockAt={x:1018,y:2056,tx:1018,ty:2056};glass={s:0,t:0,n:0,told:0};fire=pool=null;poolSaid=0;guest=far=deer=coons=lamp=scroll=robber=crumbFall=null;replies=[];shine=0;hush=deerRest=0;puffs=[];sparks=[];sip=bloom=rub=rubSay=0;slip={t:0,s:0};oats=[];owls=[];stars=[];gold=[];feeding=foxDone=false;foxWait=foxRest=still=0;frozen=false;wind=0;gust=0;dir=breeze=1;T=20;next=24;until=21;drops.fill(-99);sways.fill(-99);
   play=false;document.body.classList.remove('play');for(const b of['sun','night','rain','snow','boat','stone'])mark(b,0);$('gull').disabled=false;duckRule();
   $('n').textContent=0;$('m').textContent='0 m';$('w').textContent='skips';showBest();drawWay();seen=new Set();say('Touch the water, the sky or the trees');wake(1);
 };
@@ -1808,6 +1808,10 @@ cv.addEventListener('keydown',e=>{const go2={ArrowLeft:[-1,0],ArrowRight:[1,0],A
 cv.addEventListener('keyup',e=>{if((e.code=='Space'||e.code=='Enter')&&hold!=null&&!busy()){const p=charge();hold=null;toss(p,aim,0,[724,REST[1]+130*p])}});
 cv.addEventListener('blur',()=>hold=null);
 const ro2=new ResizeObserver(()=>{fit();life(0);paint(0)});ro2.observe(cv);fit();
+// the river remembers its weather until you come back
+const keepSky=()=>{try{localStorage.setItem('river-weather',JSON.stringify([sunT,nightT,wetT,snowT,ice,cover]))}catch(e){}};
+addEventListener('pagehide',keepSky);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepSky()});
+try{const w=JSON.parse(localStorage.getItem('river-weather'));if(w&&w.length==6&&w.every(Number.isFinite)){[sunT,nightT,wetT,snowT,ice,cover]=w;sunV=sunT;nightV=nightT;wetV=wetT;snowV=snowT;frozen=ice>.97;for(const[b,on]of[['sun',sunT],['night',nightT],['rain',wetT],['snow',snowT]])mark(b,on);document.body.classList.toggle('night',!!nightT)}}catch(e){}
 calm.addEventListener('change',go);go();
 (async()=>{await breath(60);await breath(60);if(!BW)await breath(400);dawn.classList.add('off');setTimeout(()=>dawn.remove(),1300)})();
 
