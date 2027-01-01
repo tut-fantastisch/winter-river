@@ -1260,7 +1260,7 @@ function drawDeerFront(D){                         // coming towards us, hooves 
   leg(-12.500,w+3.140,0);leg(12.500,w,0);
   g=q.createLinearGradient(-27,0,27,0);g.addColorStop(0,'#6a5441');g.addColorStop(.5,'#957b62');g.addColorStop(1,'#665040');q.fillStyle=g;q.beginPath();q.moveTo(-15,-112);q.bezierCurveTo(-29,-106,-28,-82,-20,-68);q.quadraticCurveTo(-10,-59,0,-62);q.quadraticCurveTo(10,-59,20,-68);q.bezierCurveTo(28,-82,29,-106,15,-112);q.fill();
   const hy=-164+low*112,hx=Math.sin(D.p*.5)*1.200;g=q.createLinearGradient(-18,0,18,0);g.addColorStop(0,'#5e4938');g.addColorStop(.5,'#8a705a');g.addColorStop(1,'#594535');q.fillStyle=g;q.beginPath();q.moveTo(-19,-100+low*4);q.bezierCurveTo(-17,-118+low*30,-13,hy+34-low*22,hx-10,hy+4);q.lineTo(hx+10,hy+4);q.bezierCurveTo(13,hy+34-low*22,17,-118+low*30,19,-100+low*4);q.quadraticCurveTo(0,-82,-19,-100+low*4);q.fill();
-  q.strokeStyle='#43342899';q.lineWidth=1.700;if(low<.5)for(let n=0;n<11;n++){const t=n/10,y=-134+t*44,x=(n%3-1)*(4+t*8);q.beginPath();q.moveTo(x,y);q.lineTo(x*1.100,y+11);q.stroke()}
+  q.strokeStyle=`rgba(67,52,40,${.6*Math.max(0,1-low*2.500)})`;q.lineWidth=1.700;if(low<.4)for(let n=0;n<11;n++){const t=n/10,y=-134+t*44+low*40*(1-t),x=(n%3-1)*(4+t*8);q.beginPath();q.moveTo(x,y);q.lineTo(x*1.100,y+11);q.stroke()}
   q.translate(hx,hy);q.rotate(Math.sin(D.p*.7)*.015);q.scale(1,1-low*.18);deerHead(true,D.ear>0?Math.sin(D.ear*30)*.25:0,1);q.restore();
 }
 // the same deer at any angle: a = 0 it faces us, a quarter turn shows its side, a half turn its back
@@ -1314,13 +1314,13 @@ function deerLife(dt){
     deer={d:R()<.5?1:-1,x,y:shore(x)+5,s:.8,p:0,w:0,walk:1,look:0,neck:0,al:0,t:0,ph:'out',ear:0,air:0,run:0,br:2,a:0,low:0,fx:1};say('');quiet=-60;duckRule()}
   if(!deer)return;const D=deer;D.p+=dt;D.t+=dt;D.ear=Math.max(0,D.ear-dt);wake(1);foxWait=0;const to=n=>{D.ph=n;D.t=0},PI=Math.PI;
   let edge=990;while(edge<1420&&iceAt(D.x,edge+34))edge+=4;                                  // as far as the ice carries
-  const pace=v=>{D.walk+=(v-D.walk)*(1-Math.exp(-dt*4));D.w+=dt*3.100*D.walk;if(sound&&ac&&D.walk>.5&&Math.sin(D.w)*Math.sin(D.w-dt*3.100)<0)scrape(rr(600,900),.005+.008*D.s,.09);return 8.500*(D.s/.92)*D.walk*dt};
+  const pace=v=>{D.walk+=(v-D.walk)*(1-Math.exp(-dt*4));D.w+=dt*3.800*D.walk;if(sound&&ac&&D.walk>.5&&Math.sin(D.w)*Math.sin(D.w-dt*3.800)<0)scrape(rr(600,900),.005+.008*D.s,.09);return 10.400*(D.s/.92)*D.walk*dt};
   if(D.ph!='flee'&&(hush<.2||play||aurora<.2)){to('flee');D.turn=1;D.d=D.x>724?1:-1;D.run=1;D.look=0;if(sound&&ac)scrape(900,.04,.12)}
   if(D.ph=='out'){D.al=Math.min(1,D.t/2.600);D.y+=pace(1);if(D.t>5)to('stand')}
-  else if(D.ph=='stand'){pace(0);if(D.t-dt<=1.200&&D.t>1.200)D.ear=.5;if(D.t>3.200)to('come')}
+  else if(D.ph=='stand'){pace(0);if(D.t-dt<=1.200&&D.t>1.200)D.ear=.5;if(D.t>1.400)to('come')}
   else if(D.ph=='come'){const left=edge-D.y;D.y+=pace(Math.max(.12,Math.min(1,left/14)));if(left<2)to('gaze')}
-  else if(D.ph=='gaze'){pace(0);if(D.t>1.500&&D.t-dt<=1.500)secret('deer');const drink=D.t>4&&D.t<8.500;D.low+=((drink?1:0)-D.low)*(1-Math.exp(-dt*(drink?1.700:3)));if(D.low>.93&&(D.sip=(D.sip||0)-dt)<0){D.sip=1.300;drop(D.x,D.y+30)}
-    if(R()<dt*.22&&D.low<.1)D.ear=.4;if(D.t>12){D.low=0;to('back')}}
+  else if(D.ph=='gaze'){pace(0);if(D.t>1.500&&D.t-dt<=1.500)secret('deer');const drink=D.t>1&&D.t<6.200;D.low+=((drink?1:0)-D.low)*(1-Math.exp(-dt*(drink?1.700:3)));if(D.low>.93&&(D.sip=(D.sip||0)-dt)<0){D.sip=1.300;drop(D.x,D.y+30)}
+    if(R()<dt*.22&&D.low<.1)D.ear=.4;if(D.t>10){D.low=0;to('back')}}
   else if(D.ph=='back'){if(D.t<3.400){pace(0);D.al=1-ease((D.t-.9)/1.500)}
     else{if(!D.a){D.a=PI;D.walk=1;D.y-=(D.y-shore(D.x))*.24}D.y-=pace(1)*1.150;D.al=Math.min(ease((D.t-3.600)/2),1,Math.max(0,D.y-shore(D.x)-4)/34)}}
   else{D.turn=Math.max(0,D.turn-dt*6);D.low*=Math.exp(-dt*12);D.w+=dt*13;if(D.turn<.3){D.x+=D.d*430*D.s*dt;D.y+=(shore(D.x)+2-D.y)*(1-Math.exp(-dt*1.500));D.gone=(D.gone||0)+dt}D.air=Math.abs(Math.sin(D.t*5))*32*D.s;D.neck=-.25;D.al=Math.min(D.al+dt*4,1,Math.max(0,2.200-(D.gone||0))/.7);if(R()<dt*24)parts.push({x:D.x-D.d*40*D.s,y:D.y,g:D.y+4,vx:-D.d*rr(20,120)*D.s,vy:-rr(40,170)*D.s,r:rr(1.500,4)*D.s,s:.4*D.s,c:'#eef4fa'})}
@@ -1342,8 +1342,8 @@ function deerLight(){                              // green light on its back, a
   if(!deer||deer.ph=='flee')return;const D=deer;q.save();
   if(D.a>.15){const S=Math.sin(D.a)*D.d;q.globalCompositeOperation='lighter';q.globalAlpha=D.al*Math.min(1,aurora)*(.75+.25*Math.sin(T*.9))*Math.min(1,D.a*2);q.translate(D.x,D.y);q.scale(D.s,D.s);q.lineCap='round';for(const[l,c]of[[8,'60,230,150,.13'],[2.400,'120,255,190,.5']]){const x0=Math.min(-39*S,33*S),x1=Math.max(-39*S,33*S),g=q.createLinearGradient(x0-24,0,x1+24,0);g.addColorStop(0,'rgba(80,240,160,0)');g.addColorStop(.25,`rgba(${c})`);g.addColorStop(.75,`rgba(${c})`);g.addColorStop(1,'rgba(80,240,160,0)');q.strokeStyle=g;q.lineWidth=l;q.beginPath();q.moveTo(x0-22,-107);q.quadraticCurveTo(x0-14,-121,x0,-122);q.quadraticCurveTo((x0+x1)/2,-120+7*Math.abs(S),x1,-121);q.quadraticCurveTo(x1+15,-120,x1+23,-106);q.stroke()}q.restore();return}
   {q.globalCompositeOperation='lighter';q.globalAlpha=D.al*Math.min(1,aurora)*(.75+.25*Math.sin(T*.9));q.translate(D.x+Math.sin(D.w)*1.300*D.walk*D.s,D.y-Math.abs(Math.sin(D.w))*2.200*D.walk*D.s);q.scale(D.s*D.fx,D.s);q.lineCap='round';const lo=ease(D.low);
-    for(const m of[-1,1])for(const[l,c]of[[8,'rgba(60,230,150,.15)'],[2.400,'rgba(120,255,190,.55)']]){q.strokeStyle=c;q.lineWidth=l;q.beginPath();q.moveTo(m*28,-88);q.bezierCurveTo(m*30,-106,m*24,-113,m*18,-112);if(lo<.3)q.bezierCurveTo(m*16,-124,m*13,-136,m*11,-152);q.stroke()}
-    if(lo<.3){q.fillStyle='#e9ffd9';const hx=Math.sin(D.p*.5)*1.200;for(const m of[-1,1]){q.beginPath();q.arc(hx+m*10-.5,-168,1.500,0,7);q.fill()}}q.restore();return}
+    for(const m of[-1,1])for(const[l,c]of[[8,'rgba(60,230,150,.15)'],[2.400,'rgba(120,255,190,.55)']]){q.strokeStyle=c;q.lineWidth=l;q.beginPath();q.moveTo(m*28,-88);q.bezierCurveTo(m*30,-106,m*24,-113,m*18,-112);q.stroke();q.save();const on=q.globalAlpha;q.globalAlpha=on*Math.max(0,1-lo*3.200);q.beginPath();q.moveTo(m*18,-112);q.bezierCurveTo(m*16,-124+lo*30,m*13,-136+lo*80,m*11,-152+lo*90);q.stroke();q.globalAlpha=on*ease(lo*1.600-.5)*.8;q.beginPath();q.moveTo(m*18,-112);q.quadraticCurveTo(m*11,-123,0,-124);q.stroke();q.restore()}
+    q.globalAlpha*=1-.5*lo;q.translate(Math.sin(D.p*.5)*1.200,-164+lo*112);q.rotate(Math.sin(D.p*.7)*.015);q.scale(1,1-lo*.18);q.fillStyle='#e9ffd9';for(const m of[-1,1]){q.beginPath();q.arc(m*10-.5,-4,1.500,0,7);q.fill()}q.restore();return}
 }
 
 /* ---------- two raccoons bring coffee and cherry pie to a night fire ---------- */
